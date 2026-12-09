@@ -1,0 +1,364 @@
+{
+  "DFILE": {
+    "module": "DFILE",
+    "fileLevelEnabled": true,
+    "nodes": [
+      "fj",
+      "fk"
+    ],
+    "applicationFiles": [
+      {
+        "componentCode": "tbpsd_ol",
+        "node": "fj",
+        "configName": "tbpsd_application_ol_fj",
+        "uploadName": "tbpsd_application_ol_fj.yml",
+        "archivePath": "g02-fj/tbpsd_application_ol_fj.yml",
+        "applicationName": "tbpsd-application-ol",
+        "deployGroup": "nmfjg02-tbpsd-application-ol-d01"
+      },
+      {
+        "componentCode": "tbpsd_web",
+        "node": "fj",
+        "configName": "tbpsd_application_web_fj",
+        "uploadName": "tbpsd_application_web_fj.yml",
+        "archivePath": "g02-fj/tbpsd_application_web_fj.yml",
+        "applicationName": "tbpsd-application-web",
+        "deployGroup": "nmfjg02-tbpsd-application-web-d01"
+      },
+      {
+        "componentCode": "tbpsd_batch",
+        "node": "fj",
+        "configName": "tbpsd_application_batch_fj",
+        "uploadName": "tbpsd_application_batch_fj.yml",
+        "archivePath": "g02-fj/tbpsd_application_batch_fj.yml",
+        "applicationName": "tbpsd-application-batch",
+        "deployGroup": "nmfjg02-tbpsd-application-batch-d01"
+      },
+      {
+        "componentCode": "tbpsd_ol",
+        "node": "fk",
+        "configName": "tbpsd_application_ol_fk",
+        "uploadName": "tbpsd_application_ol_fk.yml",
+        "archivePath": "g02-fk/tbpsd_application_ol_fk.yml",
+        "applicationName": "tbpsd-application-ol",
+        "deployGroup": "nmfkg02-tbpsd-application-ol-d01"
+      },
+      {
+        "componentCode": "tbpsd_web",
+        "node": "fk",
+        "configName": "tbpsd_application_web_fk",
+        "uploadName": "tbpsd_application_web_fk.yml",
+        "archivePath": "g02-fk/tbpsd_application_web_fk.yml",
+        "applicationName": "tbpsd-application-web",
+        "deployGroup": "nmfkg02-tbpsd-application-web-d01"
+      },
+      {
+        "componentCode": "tbpsd_batch",
+        "node": "fk",
+        "configName": "tbpsd_application_batch_fk",
+        "uploadName": "tbpsd_application_batch_fk.yml",
+        "archivePath": "g02-fk/tbpsd_application_batch_fk.yml",
+        "applicationName": "tbpsd-application-batch",
+        "deployGroup": "nmfkg02-tbpsd-application-batch-d01"
+      }
+    ],
+    "fileFiles": [
+      {
+        "componentCode": "tbpsd_ol",
+        "node": "fj",
+        "configName": "tbpsd_log4j2_ol_fj",
+        "uploadName": "tbpsd_log4j2_ol_fj+log4j2.xml",
+        "archivePath": "tbpsd_log4j2_ol_fj+log4j2.xml",
+        "applicationName": "tbpsd-application-ol",
+        "targetFileName": "log4j2.xml",
+        "targetDirectory": "/appuser/logconfig/",
+        "deployGroup": "nmfjg02-tbpsd-application-ol-d01"
+      },
+      {
+        "componentCode": "tbpsd_web",
+        "node": "fj",
+        "configName": "tbpsd_log4j2_web_fj",
+        "uploadName": "tbpsd_log4j2_web_fj+log4j2.xml",
+        "archivePath": "tbpsd_log4j2_web_fj+log4j2.xml",
+        "applicationName": "tbpsd-application-web",
+        "targetFileName": "log4j2.xml",
+        "targetDirectory": "/appuser/logconfig/",
+        "deployGroup": "nmfjg02-tbpsd-application-web-d01"
+      },
+      {
+        "componentCode": "tbpsd_batch",
+        "node": "fj",
+        "configName": "tbpsd_log4j2_batch_fj",
+        "uploadName": "tbpsd_log4j2_batch_fj+log4j2.xml",
+        "archivePath": "tbpsd_log4j2_batch_fj+log4j2.xml",
+        "applicationName": "tbpsd-application-batch",
+        "targetFileName": "log4j2.xml",
+        "targetDirectory": "/appuser/logconfig/",
+        "deployGroup": "nmfjg02-tbpsd-application-batch-d01"
+      },
+      {
+        "componentCode": "tbpsd_ol",
+        "node": "fk",
+        "configName": "tbpsd_log4j2_ol_fk",
+        "uploadName": "tbpsd_log4j2_ol_fk+log4j2.xml",
+        "archivePath": "tbpsd_log4j2_ol_fk+log4j2.xml",
+        "applicationName": "tbpsd-application-ol",
+        "targetFileName": "log4j2.xml",
+        "targetDirectory": "/appuser/logconfig/",
+        "deployGroup": "nmfkg02-tbpsd-application-ol-d01"
+      },
+      {
+        "componentCode": "tbpsd_web",
+        "node": "fk",
+        "configName": "tbpsd_log4j2_web_fk",
+        "uploadName": "tbpsd_log4j2_web_fk+log4j2.xml",
+        "archivePath": "tbpsd_log4j2_web_fk+log4j2.xml",
+        "applicationName": "tbpsd-application-web",
+        "targetFileName": "log4j2.xml",
+        "targetDirectory": "/appuser/logconfig/",
+        "deployGroup": "nmfkg02-tbpsd-application-web-d01"
+      },
+      {
+        "componentCode": "tbpsd_batch",
+        "node": "fk",
+        "configName": "tbpsd_log4j2_batch_fk",
+        "uploadName": "tbpsd_log4j2_batch_fk+log4j2.xml",
+        "archivePath": "tbpsd_log4j2_batch_fk+log4j2.xml",
+        "applicationName": "tbpsd-application-batch",
+        "targetFileName": "log4j2.xml",
+        "targetDirectory": "/appuser/logconfig/",
+        "deployGroup": "nmfkg02-tbpsd-application-batch-d01"
+      }
+    ]
+  },
+  "OFILE": {
+    "module": "OFILE",
+    "fileLevelEnabled": true,
+    "nodes": [
+      "fj",
+      "fk"
+    ],
+    "applicationFiles": [
+      {
+        "componentCode": "tbpso_batch",
+        "node": "fj",
+        "configName": "tbpso_application_batch_fj",
+        "uploadName": "tbpso_application_batch_fj.yml",
+        "archivePath": "g02-fj/tbpso_application_batch_fj.yml",
+        "applicationName": "tbpso-application-batch",
+        "deployGroup": "nmfjg02-tbpso-application-batch-d01"
+      },
+      {
+        "componentCode": "tbpso_web",
+        "node": "fj",
+        "configName": "tbpso_application_web_fj",
+        "uploadName": "tbpso_application_web_fj.yml",
+        "archivePath": "g02-fj/tbpso_application_web_fj.yml",
+        "applicationName": "tbpso-application-web",
+        "deployGroup": "nmfjg02-tbpso-application-web-d01"
+      },
+      {
+        "componentCode": "tbpso_ol",
+        "node": "fj",
+        "configName": "tbpso_application_ol_fj",
+        "uploadName": "tbpso_application_ol_fj.yml",
+        "archivePath": "g02-fj/tbpso_application_ol_fj.yml",
+        "applicationName": "tbpso-application-ol",
+        "deployGroup": "nmfjg02-tbpso-application-ol-d01"
+      },
+      {
+        "componentCode": "tbpso_cd",
+        "node": "fj",
+        "configName": "tbpso_application_cd_fj",
+        "uploadName": "tbpso_application_cd_fj.yml",
+        "archivePath": "g02-fj/tbpso_application_cd_fj.yml",
+        "applicationName": "tbpso-application-cd",
+        "deployGroup": "nmfjg02-tbpso-application-cd-d01"
+      },
+      {
+        "componentCode": "tbpso_batch",
+        "node": "fk",
+        "configName": "tbpso_application_batch_fk",
+        "uploadName": "tbpso_application_batch_fk.yml",
+        "archivePath": "g02-fk/tbpso_application_batch_fk.yml",
+        "applicationName": "tbpso-application-batch",
+        "deployGroup": "nmfkg02-tbpso-application-batch-d01"
+      },
+      {
+        "componentCode": "tbpso_web",
+        "node": "fk",
+        "configName": "tbpso_application_web_fk",
+        "uploadName": "tbpso_application_web_fk.yml",
+        "archivePath": "g02-fk/tbpso_application_web_fk.yml",
+        "applicationName": "tbpso-application-web",
+        "deployGroup": "nmfkg02-tbpso-application-web-d01"
+      },
+      {
+        "componentCode": "tbpso_ol",
+        "node": "fk",
+        "configName": "tbpso_application_ol_fk",
+        "uploadName": "tbpso_application_ol_fk.yml",
+        "archivePath": "g02-fk/tbpso_application_ol_fk.yml",
+        "applicationName": "tbpso-application-ol",
+        "deployGroup": "nmfkg02-tbpso-application-ol-d01"
+      },
+      {
+        "componentCode": "tbpso_cd",
+        "node": "fk",
+        "configName": "tbpso_application_cd_fk",
+        "uploadName": "tbpso_application_cd_fk.yml",
+        "archivePath": "g02-fk/tbpso_application_cd_fk.yml",
+        "applicationName": "tbpso-application-cd",
+        "deployGroup": "nmfkg02-tbpso-application-cd-d01"
+      }
+    ],
+    "fileFiles": [
+      {
+        "componentCode": "tbpso_web",
+        "node": "fj",
+        "configName": "tbpso_log4j2_web_fj",
+        "uploadName": "tbpso_log4j2_web_fj+log4j2.xml",
+        "archivePath": "tbpso_log4j2_web_fj+log4j2.xml",
+        "applicationName": "tbpso-application-web",
+        "targetFileName": "log4j2.xml",
+        "targetDirectory": "/appuser/logconfig/",
+        "deployGroup": "nmfjg02-tbpso-application-web-d01"
+      },
+      {
+        "componentCode": "tbpso_ol",
+        "node": "fj",
+        "configName": "tbpso_log4j2_ol_fj",
+        "uploadName": "tbpso_log4j2_ol_fj+log4j2.xml",
+        "archivePath": "tbpso_log4j2_ol_fj+log4j2.xml",
+        "applicationName": "tbpso-application-ol",
+        "targetFileName": "log4j2.xml",
+        "targetDirectory": "/appuser/logconfig/",
+        "deployGroup": "nmfjg02-tbpso-application-ol-d01"
+      },
+      {
+        "componentCode": "tbpso_cd",
+        "node": "fj",
+        "configName": "tbpso_log4j2_cd_fj",
+        "uploadName": "tbpso_log4j2_cd_fj+log4j2.xml",
+        "archivePath": "tbpso_log4j2_cd_fj+log4j2.xml",
+        "applicationName": "tbpso-application-cd",
+        "targetFileName": "log4j2.xml",
+        "targetDirectory": "/appuser/logconfig/",
+        "deployGroup": "nmfjg02-tbpso-application-cd-d01"
+      },
+      {
+        "componentCode": "tbpso_batch",
+        "node": "fj",
+        "configName": "tbpso_log4j2_batch_fj",
+        "uploadName": "tbpso_log4j2_batch_fj+log4j2.xml",
+        "archivePath": "tbpso_log4j2_batch_fj+log4j2.xml",
+        "applicationName": "tbpso-application-batch",
+        "targetFileName": "log4j2.xml",
+        "targetDirectory": "/appuser/logconfig/",
+        "deployGroup": "nmfjg02-tbpso-application-batch-d01"
+      },
+      {
+        "componentCode": "tbpso_web",
+        "node": "fk",
+        "configName": "tbpso_log4j2_web_fk",
+        "uploadName": "tbpso_log4j2_web_fk+log4j2.xml",
+        "archivePath": "tbpso_log4j2_web_fk+log4j2.xml",
+        "applicationName": "tbpso-application-web",
+        "targetFileName": "log4j2.xml",
+        "targetDirectory": "/appuser/logconfig/",
+        "deployGroup": "nmfkg02-tbpso-application-web-d01"
+      },
+      {
+        "componentCode": "tbpso_ol",
+        "node": "fk",
+        "configName": "tbpso_log4j2_ol_fk",
+        "uploadName": "tbpso_log4j2_ol_fk+log4j2.xml",
+        "archivePath": "tbpso_log4j2_ol_fk+log4j2.xml",
+        "applicationName": "tbpso-application-ol",
+        "targetFileName": "log4j2.xml",
+        "targetDirectory": "/appuser/logconfig/",
+        "deployGroup": "nmfkg02-tbpso-application-ol-d01"
+      },
+      {
+        "componentCode": "tbpso_cd",
+        "node": "fk",
+        "configName": "tbpso_log4j2_cd_fk",
+        "uploadName": "tbpso_log4j2_cd_fk+log4j2.xml",
+        "archivePath": "tbpso_log4j2_cd_fk+log4j2.xml",
+        "applicationName": "tbpso-application-cd",
+        "targetFileName": "log4j2.xml",
+        "targetDirectory": "/appuser/logconfig/",
+        "deployGroup": "nmfkg02-tbpso-application-cd-d01"
+      },
+      {
+        "componentCode": "tbpso_batch",
+        "node": "fk",
+        "configName": "tbpso_log4j2_batch_fk",
+        "uploadName": "tbpso_log4j2_batch_fk+log4j2.xml",
+        "archivePath": "tbpso_log4j2_batch_fk+log4j2.xml",
+        "applicationName": "tbpso-application-batch",
+        "targetFileName": "log4j2.xml",
+        "targetDirectory": "/appuser/logconfig/",
+        "deployGroup": "nmfkg02-tbpso-application-batch-d01"
+      }
+    ]
+  },
+  "FILEGD": {
+    "module": "FILEGD",
+    "fileLevelEnabled": false,
+    "nodes": [
+      "fj",
+      "fk"
+    ],
+    "applicationFiles": [
+      {
+        "componentCode": "filegw_d",
+        "node": "fj",
+        "configName": "application_yml_filegd_fj",
+        "uploadName": "application_yml_filegd_fj.yml",
+        "archivePath": "g02-fj/application_yml_filegd_fj.yml",
+        "applicationName": "tbpsd-service-filegw",
+        "deployGroup": "nmfjg02-tbpsd-service-filegw-d01"
+      },
+      {
+        "componentCode": "filegw_d",
+        "node": "fk",
+        "configName": "application_yml_filegd_fk",
+        "uploadName": "application_yml_filegd_fk.yml",
+        "archivePath": "g02-fk/application_yml_filegd_fk.yml",
+        "applicationName": "tbpsd-service-filegw",
+        "deployGroup": "nmfkg02-tbpsd-service-filegw-d01"
+      }
+    ],
+    "fileFiles": []
+  },
+  "FILEGO": {
+    "module": "FILEGO",
+    "fileLevelEnabled": false,
+    "nodes": [
+      "fj",
+      "fk"
+    ],
+    "applicationFiles": [
+      {
+        "componentCode": "filegw_o",
+        "node": "fj",
+        "configName": "application_yml_filego_fj",
+        "uploadName": "application_yml_filego_fj.yml",
+        "archivePath": "g02-fj/application_yml_filego_fj.yml",
+        "applicationName": "tbpso-service-filegw",
+        "deployGroup": "nmfjg02-tbpso-service-filegw-d02"
+      },
+      {
+        "componentCode": "filegw_o",
+        "node": "fk",
+        "configName": "application_yml_filego_fk",
+        "uploadName": "application_yml_filego_fk.yml",
+        "archivePath": "g02-fk/application_yml_filego_fk.yml",
+        "applicationName": "tbpso-service-filegw",
+        "deployGroup": "nmfkg02-tbpso-service-filegw-d02"
+      }
+    ],
+    "fileFiles": []
+  }
+}

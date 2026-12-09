@@ -1,0 +1,10 @@
+const fs = require('fs');
+const path = require('path');
+const root = path.resolve(__dirname, '..');
+const pkg = require(path.join(root, 'node_modules/vue/package.json'));
+if (pkg.version !== '2.6.14') throw new Error('Vue must be exactly 2.6.14');
+const output = path.join(root, 'vendor');
+fs.mkdirSync(output, { recursive: true });
+fs.copyFileSync(path.join(root, 'node_modules/vue/dist/vue.esm.browser.min.js'), path.join(output, 'vue-2.6.14.esm.js'));
+fs.copyFileSync(path.join(root, 'node_modules/vue/LICENSE'), path.join(output, 'VUE-LICENSE.txt'));
+console.log('Synced Vue ' + pkg.version + ' for offline browser delivery.');

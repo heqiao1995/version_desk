@@ -1,0 +1,19 @@
+{
+  "cicp_newline_hostaddr": "CICP接收查控文件的FTP域名，支持多域名，用;(半角分号）间隔",
+  "cicp_newline_ftpuser": "CICP接收查控文件的FTP用户",
+  "cicp_newline_ftppasswd": "CICP接收查控文件的FTP密码",
+  "cicp_newline_ftppath": "CICP接收查控文件的FTP目录",
+  "bl_newline_ftpserver": "BL接收文件的FTP域名，支持多域名，用;(半角分号）间隔",
+  "bl_newline_ftpuser": "BL接收文件的FTP用户",
+  "bl_newline_ftppasswd": "BL接收文件的FTP密码",
+  "bl_newline_ftppath": "BL接收文件的FTP路径",
+  "exbs_newline_hostaddr": "HIBS-EXBS接收文件的FTP域名，支持多域名，用;(半角分号）间隔",
+  "exbs_newline_ftpuser": "HIBS-EXBS接收文件的FTP用户",
+  "exbs_newline_ftppasswd": "HIBS-EXBS接收文件的FTP密码",
+  "exbs_newline_ftppath": "HIBS-EXBS接收文件的FTP路径",
+  "diip_ipaddr_bo": "P6接收批转联文本的FTP域名，半角分号“;”分割，填对方多个应用服务器FTP域名",
+  "diip_ipaddr_ni": "P6接收无校验文本的FTP域名，半角分号“;”分割，填对方多个应用服务器FTP域名",
+  "p6_newline_batch_ftpserver": "P6接收夜间批量文本的FTP域名，半角分号“;”分割，填对方多个应用服务器FTP域名",
+  "p6_oldline_batch_ftpserver": "P6接收夜间批量文本的FTP域名，当前环境配置的域名（实际为负载域名）",
+  "auto_bigDN_ftpserver": "BPS-D-AUTO接收代收付相关文本的大域名"
+}

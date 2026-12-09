@@ -1,0 +1,195 @@
+{
+  "DFILE": {
+    "批量预处理系统（BPS）": {
+      "group": "BPS",
+      "permissionGroup": "10"
+    },
+    "UCIF（统一客户信息管理组件）": {
+      "group": "UCIF",
+      "permissionGroup": "16"
+    },
+    "核心银行系统(BOCS-D（trickle feed）)": {
+      "group": "BOCS-D(Trickle Feed)",
+      "permissionGroup": "91"
+    },
+    "C-PSP（支付结算组件）": {
+      "group": "C-PSP",
+      "permissionGroup": "18"
+    },
+    "C-DCO（存款-对公）": {
+      "group": "C-DCO",
+      "permissionGroup": "91"
+    },
+    "C-DBC（借记卡系统）": {
+      "group": "C-DBC",
+      "permissionGroup": "19"
+    },
+    "C-CBD（票据融资）": {
+      "group": "C-CBD",
+      "permissionGroup": "22"
+    },
+    "C-PSI（商业汇票）": {
+      "group": "C-PSI",
+      "permissionGroup": "23"
+    },
+    "总行中间业务平台（HIBS）": {
+      "group": "HIBS",
+      "permissionGroup": "51"
+    },
+    "SWIFT直连系统（SWIFTLNK）": {
+      "group": "SWIFTLNK",
+      "permissionGroup": "10"
+    },
+    "中国银行人民币跨行支付系统（RCPS）": {
+      "group": "RCPS",
+      "permissionGroup": "94"
+    },
+    "人行支付行内系统(CFIB)系统已下线": {
+      "group": "CFIB",
+      "permissionGroup": null
+    },
+    "金融IC卡(ICCD)": {
+      "group": "ICCD",
+      "permissionGroup": "57"
+    },
+    "境内外币支付参加行系统（DFXPS）": {
+      "group": "DFXPS",
+      "permissionGroup": null
+    },
+    "中国银行商业汇票系统(CDS)": {
+      "group": "CDS",
+      "permissionGroup": "54"
+    },
+    "债券系统（2412批次删除）": {
+      "group": "债券系统",
+      "permissionGroup": null
+    },
+    "渠道辅助建设系统（CCSS）": {
+      "group": "CCSS",
+      "permissionGroup": "95"
+    },
+    "多渠道接入系统（MCIS）": {
+      "group": "MCIS",
+      "permissionGroup": "30"
+    },
+    "现金管理GCMS": {
+      "group": "GCMS",
+      "permissionGroup": "20"
+    },
+    "PIVS": {
+      "group": "PIVS",
+      "permissionGroup": "70"
+    },
+    "集中作业平台（cos）": {
+      "group": "COS",
+      "permissionGroup": "36"
+    },
+    "FIMIS": {
+      "group": "FIMIS",
+      "permissionGroup": null
+    },
+    "MCC-CCP": {
+      "group": "MCC-CCP",
+      "permissionGroup": "31"
+    },
+    "MUREX": {
+      "group": "MUREX",
+      "permissionGroup": "32"
+    },
+    "CTIS": {
+      "group": "CTIS",
+      "permissionGroup": "55"
+    },
+    "BL": {
+      "group": "BL",
+      "permissionGroup": "62"
+    },
+    "GLMS": {
+      "group": "GLMS",
+      "permissionGroup": "33"
+    },
+    "CICP": {
+      "group": "CICP",
+      "permissionGroup": null
+    },
+    "FCPS": {
+      "group": "FCPS",
+      "permissionGroup": null
+    },
+    "国内网银（BOCNET）": {
+      "group": "BOCNET",
+      "permissionGroup": "65"
+    },
+    "TIPS（国库信息处理系统）": {
+      "group": "TIPS",
+      "permissionGroup": "66"
+    },
+    "ROCRM-D-OCRM": {
+      "group": "ROCRM-D-OCRM",
+      "permissionGroup": null
+    },
+    "IPDP": {
+      "group": "IPDP",
+      "permissionGroup": "68"
+    },
+    "OCRS": {
+      "group": "OCRS",
+      "permissionGroup": "98"
+    },
+    "BMMS": {
+      "group": "BMMS",
+      "permissionGroup": "15"
+    },
+    "PCPS": {
+      "group": "PCPS",
+      "permissionGroup": "17"
+    },
+    "AWLEI": {
+      "group": "AWLEI",
+      "permissionGroup": null
+    },
+    "基金系统（FUNDS）系统已下线": {
+      "group": "FUNDS",
+      "permissionGroup": null
+    }
+  },
+  "permissionAliases": {
+    "FCUS1": "FCUS",
+    "FCRD2": "FCRD",
+    "FMAT2": "FMAT",
+    "MODSIGN": "SMOD",
+    "FGFXCONV": "FGFXCO"
+  },
+  "selectedPermissionGroups": {
+    "FACT": [
+      "10"
+    ],
+    "FCUS": [
+      "36"
+    ],
+    "CDUB": [
+      "19"
+    ],
+    "BLOD": [
+      "19"
+    ],
+    "SWIF": [
+      "91",
+      "95"
+    ],
+    "WDZX": [
+      "91",
+      "19"
+    ],
+    "IBAN": [
+      "10",
+      "95"
+    ],
+    "CPEC": [
+      "22"
+    ]
+  },
+  "apsysidAliases": {
+    "34FGFXCONV": "34FGFXCO"
+  }
+}

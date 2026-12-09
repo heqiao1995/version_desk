@@ -1,0 +1,6184 @@
+{
+  "DFILE": {
+    "schema": "tbpscn",
+    "sourceSha256": "90483780cbdfbe11e8d6aafc750f8b8bbacea987f2bb7d9f852fe06e467c82cd",
+    "tables": {
+      "bpsftpconf2": {
+        "columns": [
+          {
+            "name": "srvcde",
+            "type": "character varying(32)"
+          },
+          {
+            "name": "opflag",
+            "type": "character(1)"
+          },
+          {
+            "name": "ipaddr",
+            "type": "character varying(64)"
+          },
+          {
+            "name": "port",
+            "type": "numeric"
+          },
+          {
+            "name": "ftpuser",
+            "type": "character varying(16)"
+          },
+          {
+            "name": "ftppasswd",
+            "type": "character varying(128)"
+          },
+          {
+            "name": "optimeout",
+            "type": "numeric"
+          },
+          {
+            "name": "retrynum",
+            "type": "numeric"
+          },
+          {
+            "name": "retrysleeptime",
+            "type": "numeric"
+          },
+          {
+            "name": "localpath",
+            "type": "character varying(256)"
+          },
+          {
+            "name": "remotepath",
+            "type": "character varying(256)"
+          },
+          {
+            "name": "tmpsuffix",
+            "type": "character varying(10)"
+          },
+          {
+            "name": "localbakpath",
+            "type": "character varying(256)"
+          },
+          {
+            "name": "remotebakpath",
+            "type": "character varying(256)"
+          },
+          {
+            "name": "remark",
+            "type": "character varying(512)"
+          },
+          {
+            "name": "dataconnectmode",
+            "type": "character(1)"
+          }
+        ],
+        "primaryKey": []
+      },
+      "bps_pilot_bank1": {
+        "columns": [
+          {
+            "name": "branchcode",
+            "type": "character(5)"
+          },
+          {
+            "name": "branchname",
+            "type": "character varying(200)"
+          },
+          {
+            "name": "reserve1",
+            "type": "character varying(100)"
+          },
+          {
+            "name": "reserve2",
+            "type": "character varying(100)"
+          }
+        ],
+        "primaryKey": []
+      },
+      "bps_pilot_bank": {
+        "columns": [
+          {
+            "name": "branchcode",
+            "type": "character(5)"
+          },
+          {
+            "name": "branchname",
+            "type": "character varying(200)"
+          },
+          {
+            "name": "reserve1",
+            "type": "character varying(100)"
+          },
+          {
+            "name": "reserve2",
+            "type": "character varying(100)"
+          }
+        ],
+        "primaryKey": [
+          "branchcode"
+        ]
+      },
+      "bpsftpconf_tmp": {
+        "columns": [
+          {
+            "name": "srvcde",
+            "type": "character varying(32)"
+          },
+          {
+            "name": "opflag",
+            "type": "character(1)"
+          },
+          {
+            "name": "ipaddr",
+            "type": "character varying(64)"
+          },
+          {
+            "name": "port",
+            "type": "numeric"
+          },
+          {
+            "name": "ftpuser",
+            "type": "character varying(16)"
+          },
+          {
+            "name": "ftppasswd",
+            "type": "character varying(128)"
+          },
+          {
+            "name": "optimeout",
+            "type": "numeric"
+          },
+          {
+            "name": "retrynum",
+            "type": "numeric"
+          },
+          {
+            "name": "retrysleeptime",
+            "type": "numeric"
+          },
+          {
+            "name": "localpath",
+            "type": "character varying(256)"
+          },
+          {
+            "name": "remotepath",
+            "type": "character varying(256)"
+          },
+          {
+            "name": "tmpsuffix",
+            "type": "character varying(10)"
+          },
+          {
+            "name": "localbakpath",
+            "type": "character varying(256)"
+          },
+          {
+            "name": "remotebakpath",
+            "type": "character varying(256)"
+          },
+          {
+            "name": "remark",
+            "type": "character varying(512)"
+          }
+        ],
+        "primaryKey": [
+          "srvcde"
+        ]
+      },
+      "bptoption": {
+        "columns": [
+          {
+            "name": "optionid",
+            "type": "character(6)"
+          },
+          {
+            "name": "optionsn",
+            "type": "numeric(3,0)"
+          },
+          {
+            "name": "label",
+            "type": "character varying(160)"
+          },
+          {
+            "name": "value",
+            "type": "character varying(160)"
+          },
+          {
+            "name": "description",
+            "type": "character varying(160)"
+          }
+        ],
+        "primaryKey": [
+          "optionid",
+          "optionsn"
+        ]
+      },
+      "ehruserinfo_tmp": {
+        "columns": [
+          {
+            "name": "userid",
+            "type": "character varying(7)"
+          },
+          {
+            "name": "username",
+            "type": "character varying(320)"
+          },
+          {
+            "name": "lsnm",
+            "type": "character varying(160)"
+          },
+          {
+            "name": "name",
+            "type": "character varying(160)"
+          },
+          {
+            "name": "gnd",
+            "type": "character varying(1)"
+          },
+          {
+            "name": "labor_itfo",
+            "type": "character varying(3)"
+          },
+          {
+            "name": "cr_ty",
+            "type": "character varying(2)"
+          },
+          {
+            "name": "crad",
+            "type": "character varying(128)"
+          },
+          {
+            "name": "crdt_sgis_addr4",
+            "type": "character varying(3)"
+          },
+          {
+            "name": "photo_image",
+            "type": "character varying(2000)"
+          },
+          {
+            "name": "brth_dt",
+            "type": "character varying(8)"
+          },
+          {
+            "name": "nat",
+            "type": "character varying(3)"
+          },
+          {
+            "name": "ethn",
+            "type": "character varying(2)"
+          },
+          {
+            "name": "ntplc_addr_prvc_mncp",
+            "type": "character varying(6)"
+          },
+          {
+            "name": "ntplc_addr_city",
+            "type": "character varying(6)"
+          },
+          {
+            "name": "ntplc_addr_cnty",
+            "type": "character varying(6)"
+          },
+          {
+            "name": "hsreg_wbt_addr3",
+            "type": "character varying(6)"
+          },
+          {
+            "name": "hsreg_addr_city",
+            "type": "character varying(6)"
+          },
+          {
+            "name": "hsreg_wbt_addr5",
+            "type": "character varying(6)"
+          },
+          {
+            "name": "ovsea_pob",
+            "type": "character varying(600)"
+          },
+          {
+            "name": "hbint_des",
+            "type": "character varying(480)"
+          },
+          {
+            "name": "pltcl",
+            "type": "character varying(2)"
+          },
+          {
+            "name": "pltcl_jn_dt",
+            "type": "character varying(8)"
+          },
+          {
+            "name": "matst",
+            "type": "character varying(2)"
+          },
+          {
+            "name": "srv_info",
+            "type": "character varying(1)"
+          },
+          {
+            "name": "now_psnle",
+            "type": "character varying(4)"
+          },
+          {
+            "name": "grd",
+            "type": "character varying(9)"
+          },
+          {
+            "name": "blng_org_refno",
+            "type": "character varying(5)"
+          },
+          {
+            "name": "intin_refno",
+            "type": "character varying(5)"
+          },
+          {
+            "name": "act_emp_org_refno",
+            "type": "character varying(5)"
+          },
+          {
+            "name": "defn_pstn_name",
+            "type": "character varying(1024)"
+          },
+          {
+            "name": "defn_pstn_refno",
+            "type": "character varying(1024)"
+          },
+          {
+            "name": "std_pstn_name",
+            "type": "character varying(1024)"
+          },
+          {
+            "name": "std_pstn_refno",
+            "type": "character varying(144)"
+          },
+          {
+            "name": "empe_sts",
+            "type": "character varying(2)"
+          },
+          {
+            "name": "otj_sts",
+            "type": "character varying(2)"
+          },
+          {
+            "name": "hgst_eddgr",
+            "type": "character varying(2)"
+          },
+          {
+            "name": "hgst_dgr",
+            "type": "character varying(3)"
+          },
+          {
+            "name": "hgst_eddgr_mrnm",
+            "type": "character varying(600)"
+          },
+          {
+            "name": "hgst_eddgr_schnm",
+            "type": "character varying(400)"
+          },
+          {
+            "name": "wrk_tel_ic",
+            "type": "character varying(4)"
+          },
+          {
+            "name": "wrk_tel_dmst_arcd",
+            "type": "character varying(4)"
+          },
+          {
+            "name": "wrk_tel_no",
+            "type": "character varying(15)"
+          },
+          {
+            "name": "wrk_tel_exn_no",
+            "type": "character varying(8)"
+          },
+          {
+            "name": "tel_ic",
+            "type": "character varying(4)"
+          },
+          {
+            "name": "mbphn",
+            "type": "character varying(11)"
+          },
+          {
+            "name": "nts_email_addr",
+            "type": "character varying(600)"
+          },
+          {
+            "name": "wrk_email_addr",
+            "type": "character varying(600)"
+          },
+          {
+            "name": "brth_addr3",
+            "type": "character varying(6)"
+          },
+          {
+            "name": "brth_addr2",
+            "type": "character varying(6)"
+          },
+          {
+            "name": "brth_addr5",
+            "type": "character varying(6)"
+          },
+          {
+            "name": "worki_dt",
+            "type": "character varying(8)"
+          },
+          {
+            "name": "pcp_wkdy_peri",
+            "type": "character varying(8)"
+          },
+          {
+            "name": "c_financebegindate",
+            "type": "character varying(8)"
+          },
+          {
+            "name": "apptm_cur_defn_pstn_dt",
+            "type": "character varying(8)"
+          }
+        ],
+        "primaryKey": [
+          "userid"
+        ]
+      },
+      "id_generator": {
+        "columns": [
+          {
+            "name": "seq_no",
+            "type": "character varying(50)"
+          },
+          {
+            "name": "seq_name",
+            "type": "character varying(200)"
+          },
+          {
+            "name": "next_number",
+            "type": "bigint"
+          },
+          {
+            "name": "min_value",
+            "type": "bigint"
+          },
+          {
+            "name": "max_value",
+            "type": "bigint"
+          },
+          {
+            "name": "cache_size",
+            "type": "integer"
+          },
+          {
+            "name": "cycle_use",
+            "type": "boolean"
+          },
+          {
+            "name": "upd_time",
+            "type": "timestamp without time zone"
+          },
+          {
+            "name": "ver_no",
+            "type": "bigint"
+          }
+        ],
+        "primaryKey": [
+          "seq_no"
+        ]
+      },
+      "monitorconfig": {
+        "columns": [
+          {
+            "name": "monitorname",
+            "type": "character varying(128)"
+          },
+          {
+            "name": "sql",
+            "type": "text"
+          },
+          {
+            "name": "createtime",
+            "type": "timestamp(0) without time zone"
+          },
+          {
+            "name": "executetime",
+            "type": "character varying"
+          }
+        ],
+        "primaryKey": [
+          "monitorname"
+        ]
+      },
+      "orgavailable": {
+        "columns": [
+          {
+            "name": "org_refno",
+            "type": "character varying(5)"
+          },
+          {
+            "name": "org_name",
+            "type": "character varying(480)"
+          },
+          {
+            "name": "org_engnm",
+            "type": "character varying(2000)"
+          },
+          {
+            "name": "org_lvl",
+            "type": "character varying(3)"
+          },
+          {
+            "name": "org_idr",
+            "type": "character varying(2)"
+          },
+          {
+            "name": "org_tp_code",
+            "type": "character varying(2)"
+          },
+          {
+            "name": "ovsea_org_ctgy_code",
+            "type": "character varying(1)"
+          },
+          {
+            "name": "ovsea_org_tg_grd_code",
+            "type": "character varying(1)"
+          },
+          {
+            "name": "prpfx",
+            "type": "character varying(2)"
+          },
+          {
+            "name": "pnbrn_org_refno",
+            "type": "character varying(5)"
+          },
+          {
+            "name": "org_sts",
+            "type": "character varying(1)"
+          },
+          {
+            "name": "dyst_idr",
+            "type": "character varying(1)"
+          },
+          {
+            "name": "org_bopr_dt",
+            "type": "character varying(128)"
+          }
+        ],
+        "primaryKey": [
+          "org_refno"
+        ]
+      },
+      "process_task_config": {
+        "columns": [
+          {
+            "name": "task",
+            "type": "character varying(64)"
+          },
+          {
+            "name": "execute_start_time",
+            "type": "integer"
+          },
+          {
+            "name": "execute_end_time",
+            "type": "integer"
+          },
+          {
+            "name": "create_time",
+            "type": "timestamp(0) without time zone"
+          },
+          {
+            "name": "state",
+            "type": "character varying(3)"
+          }
+        ],
+        "primaryKey": [
+          "task"
+        ]
+      },
+      "schedule_execute_log": {
+        "columns": [
+          {
+            "name": "schedule_name",
+            "type": "character varying(64)"
+          },
+          {
+            "name": "execute_result",
+            "type": "character varying(64)"
+          },
+          {
+            "name": "execute_time",
+            "type": "bigint"
+          },
+          {
+            "name": "ip",
+            "type": "character varying(64)"
+          },
+          {
+            "name": "hostname",
+            "type": "character varying(32)"
+          },
+          {
+            "name": "exception_desc",
+            "type": "text"
+          }
+        ],
+        "primaryKey": [
+          "execute_time",
+          "schedule_name",
+          "hostname"
+        ]
+      },
+      "bpsfile": {
+        "columns": [
+          {
+            "name": "trandate",
+            "type": "character(8)"
+          },
+          {
+            "name": "filetype",
+            "type": "character varying(4)"
+          },
+          {
+            "name": "merchno",
+            "type": "character(8)"
+          },
+          {
+            "name": "filedate",
+            "type": "character(8)"
+          },
+          {
+            "name": "seqno",
+            "type": "character(3)"
+          },
+          {
+            "name": "totalamount",
+            "type": "numeric(16,2)"
+          },
+          {
+            "name": "totalcount",
+            "type": "numeric(12,0)"
+          },
+          {
+            "name": "orgnum",
+            "type": "character(5)"
+          },
+          {
+            "name": "filename",
+            "type": "character varying(256)"
+          },
+          {
+            "name": "teller",
+            "type": "character varying(9)"
+          },
+          {
+            "name": "departmentid",
+            "type": "character(2)"
+          },
+          {
+            "name": "checkdate",
+            "type": "character(8)"
+          },
+          {
+            "name": "checkteller",
+            "type": "character varying(9)"
+          },
+          {
+            "name": "status",
+            "type": "character(3)"
+          },
+          {
+            "name": "reserve1",
+            "type": "character varying(200)"
+          },
+          {
+            "name": "reserve2",
+            "type": "character varying(200)"
+          },
+          {
+            "name": "reserve3",
+            "type": "character varying(200)"
+          },
+          {
+            "name": "realaccount",
+            "type": "character varying(64)"
+          }
+        ],
+        "primaryKey": [
+          "filename"
+        ]
+      },
+      "bpsfile_bak": {
+        "columns": [
+          {
+            "name": "trandate",
+            "type": "character(8)"
+          },
+          {
+            "name": "filetype",
+            "type": "character varying(4)"
+          },
+          {
+            "name": "merchno",
+            "type": "character(8)"
+          },
+          {
+            "name": "filedate",
+            "type": "character(8)"
+          },
+          {
+            "name": "seqno",
+            "type": "character(3)"
+          },
+          {
+            "name": "totalamount",
+            "type": "numeric(16,2)"
+          },
+          {
+            "name": "totalcount",
+            "type": "numeric(12,0)"
+          },
+          {
+            "name": "orgnum",
+            "type": "character(5)"
+          },
+          {
+            "name": "filename",
+            "type": "character varying(256)"
+          },
+          {
+            "name": "teller",
+            "type": "character varying(9)"
+          },
+          {
+            "name": "departmentid",
+            "type": "character(2)"
+          },
+          {
+            "name": "checkdate",
+            "type": "character(8)"
+          },
+          {
+            "name": "checkteller",
+            "type": "character varying(9)"
+          },
+          {
+            "name": "status",
+            "type": "character(3)"
+          },
+          {
+            "name": "reserve1",
+            "type": "character varying(200)"
+          },
+          {
+            "name": "reserve2",
+            "type": "character varying(200)"
+          },
+          {
+            "name": "reserve3",
+            "type": "character varying(200)"
+          },
+          {
+            "name": "realaccount",
+            "type": "character varying(64)"
+          }
+        ],
+        "primaryKey": [
+          "filename"
+        ]
+      },
+      "bpsftpconf": {
+        "columns": [
+          {
+            "name": "srvcde",
+            "type": "character varying(32)"
+          },
+          {
+            "name": "opflag",
+            "type": "character(1)"
+          },
+          {
+            "name": "ipaddr",
+            "type": "character varying(2048)"
+          },
+          {
+            "name": "port",
+            "type": "numeric"
+          },
+          {
+            "name": "ftpuser",
+            "type": "character varying(64)"
+          },
+          {
+            "name": "ftppasswd",
+            "type": "character varying(128)"
+          },
+          {
+            "name": "optimeout",
+            "type": "numeric"
+          },
+          {
+            "name": "retrynum",
+            "type": "numeric"
+          },
+          {
+            "name": "retrysleeptime",
+            "type": "numeric"
+          },
+          {
+            "name": "localpath",
+            "type": "character varying(256)"
+          },
+          {
+            "name": "remotepath",
+            "type": "character varying(256)"
+          },
+          {
+            "name": "tmpsuffix",
+            "type": "character varying(10)"
+          },
+          {
+            "name": "localbakpath",
+            "type": "character varying(256)"
+          },
+          {
+            "name": "remotebakpath",
+            "type": "character varying(256)"
+          },
+          {
+            "name": "remark",
+            "type": "character varying(512)"
+          },
+          {
+            "name": "dataconnectmode",
+            "type": "character(1)"
+          },
+          {
+            "name": "sendway",
+            "type": "numeric(2,0)"
+          }
+        ],
+        "primaryKey": [
+          "srvcde"
+        ]
+      },
+      "bpslog": {
+        "columns": [
+          {
+            "name": "trandate",
+            "type": "character(8)"
+          },
+          {
+            "name": "trantime",
+            "type": "character(6)"
+          },
+          {
+            "name": "orgnum",
+            "type": "character(5)"
+          },
+          {
+            "name": "teller",
+            "type": "character varying(9)"
+          },
+          {
+            "name": "funcid",
+            "type": "character(4)"
+          },
+          {
+            "name": "returnmsg",
+            "type": "character varying(1998)"
+          },
+          {
+            "name": "filename",
+            "type": "character varying(256)"
+          },
+          {
+            "name": "reserve1",
+            "type": "character varying(200)"
+          },
+          {
+            "name": "reserve2",
+            "type": "character varying(200)"
+          },
+          {
+            "name": "reserve3",
+            "type": "character varying(200)"
+          }
+        ],
+        "primaryKey": []
+      },
+      "bptbranch": {
+        "columns": [
+          {
+            "name": "branchcode",
+            "type": "character(5)"
+          },
+          {
+            "name": "branchname",
+            "type": "character varying(240)"
+          },
+          {
+            "name": "lvl",
+            "type": "character(1)"
+          },
+          {
+            "name": "rtsaccbank",
+            "type": "character(5)"
+          },
+          {
+            "name": "cnaps_id",
+            "type": "character(5)"
+          },
+          {
+            "name": "branchflag",
+            "type": "character(1)"
+          },
+          {
+            "name": "offlineflag",
+            "type": "character(1)"
+          }
+        ],
+        "primaryKey": [
+          "branchcode"
+        ]
+      },
+      "bptdepartment": {
+        "columns": [
+          {
+            "name": "departmentid",
+            "type": "character(2)"
+          },
+          {
+            "name": "departmentname",
+            "type": "character varying(160)"
+          },
+          {
+            "name": "ischecksameuser",
+            "type": "character(1)"
+          }
+        ],
+        "primaryKey": [
+          "departmentid"
+        ]
+      },
+      "distributedlock": {
+        "columns": [
+          {
+            "name": "transaction_id",
+            "type": "character varying(256)"
+          },
+          {
+            "name": "create_time",
+            "type": "timestamp(0) without time zone"
+          },
+          {
+            "name": "hostname",
+            "type": "character varying(64)"
+          },
+          {
+            "name": "expiry_time",
+            "type": "timestamp without time zone"
+          }
+        ],
+        "primaryKey": [
+          "transaction_id"
+        ]
+      },
+      "ehruserinfo": {
+        "columns": [
+          {
+            "name": "userid",
+            "type": "character varying(7)"
+          },
+          {
+            "name": "username",
+            "type": "character varying(320)"
+          },
+          {
+            "name": "lsnm",
+            "type": "character varying(160)"
+          },
+          {
+            "name": "name",
+            "type": "character varying(160)"
+          },
+          {
+            "name": "gnd",
+            "type": "character varying(1)"
+          },
+          {
+            "name": "labor_itfo",
+            "type": "character varying(3)"
+          },
+          {
+            "name": "cr_ty",
+            "type": "character varying(2)"
+          },
+          {
+            "name": "crad",
+            "type": "character varying(128)"
+          },
+          {
+            "name": "crdt_sgis_addr4",
+            "type": "character varying(3)"
+          },
+          {
+            "name": "photo_image",
+            "type": "character varying(2000)"
+          },
+          {
+            "name": "brth_dt",
+            "type": "character varying(8)"
+          },
+          {
+            "name": "nat",
+            "type": "character varying(3)"
+          },
+          {
+            "name": "ethn",
+            "type": "character varying(2)"
+          },
+          {
+            "name": "ntplc_addr_prvc_mncp",
+            "type": "character varying(6)"
+          },
+          {
+            "name": "ntplc_addr_city",
+            "type": "character varying(6)"
+          },
+          {
+            "name": "ntplc_addr_cnty",
+            "type": "character varying(6)"
+          },
+          {
+            "name": "hsreg_wbt_addr3",
+            "type": "character varying(6)"
+          },
+          {
+            "name": "hsreg_addr_city",
+            "type": "character varying(6)"
+          },
+          {
+            "name": "hsreg_wbt_addr5",
+            "type": "character varying(6)"
+          },
+          {
+            "name": "ovsea_pob",
+            "type": "character varying(600)"
+          },
+          {
+            "name": "hbint_des",
+            "type": "character varying(480)"
+          },
+          {
+            "name": "pltcl",
+            "type": "character varying(2)"
+          },
+          {
+            "name": "pltcl_jn_dt",
+            "type": "character varying(8)"
+          },
+          {
+            "name": "matst",
+            "type": "character varying(2)"
+          },
+          {
+            "name": "srv_info",
+            "type": "character varying(1)"
+          },
+          {
+            "name": "now_psnle",
+            "type": "character varying(4)"
+          },
+          {
+            "name": "grd",
+            "type": "character varying(9)"
+          },
+          {
+            "name": "blng_org_refno",
+            "type": "character varying(5)"
+          },
+          {
+            "name": "intin_refno",
+            "type": "character varying(5)"
+          },
+          {
+            "name": "act_emp_org_refno",
+            "type": "character varying(5)"
+          },
+          {
+            "name": "defn_pstn_name",
+            "type": "character varying(1024)"
+          },
+          {
+            "name": "defn_pstn_refno",
+            "type": "character varying(1024)"
+          },
+          {
+            "name": "std_pstn_name",
+            "type": "character varying(1024)"
+          },
+          {
+            "name": "std_pstn_refno",
+            "type": "character varying(144)"
+          },
+          {
+            "name": "empe_sts",
+            "type": "character varying(2)"
+          },
+          {
+            "name": "otj_sts",
+            "type": "character varying(2)"
+          },
+          {
+            "name": "hgst_eddgr",
+            "type": "character varying(2)"
+          },
+          {
+            "name": "hgst_dgr",
+            "type": "character varying(3)"
+          },
+          {
+            "name": "hgst_eddgr_mrnm",
+            "type": "character varying(600)"
+          },
+          {
+            "name": "hgst_eddgr_schnm",
+            "type": "character varying(400)"
+          },
+          {
+            "name": "wrk_tel_ic",
+            "type": "character varying(4)"
+          },
+          {
+            "name": "wrk_tel_dmst_arcd",
+            "type": "character varying(4)"
+          },
+          {
+            "name": "wrk_tel_no",
+            "type": "character varying(33)"
+          },
+          {
+            "name": "wrk_tel_exn_no",
+            "type": "character varying(8)"
+          },
+          {
+            "name": "tel_ic",
+            "type": "character varying(4)"
+          },
+          {
+            "name": "mbphn",
+            "type": "character varying(33)"
+          },
+          {
+            "name": "nts_email_addr",
+            "type": "character varying(600)"
+          },
+          {
+            "name": "wrk_email_addr",
+            "type": "character varying(600)"
+          },
+          {
+            "name": "brth_addr3",
+            "type": "character varying(6)"
+          },
+          {
+            "name": "brth_addr2",
+            "type": "character varying(6)"
+          },
+          {
+            "name": "brth_addr5",
+            "type": "character varying(6)"
+          },
+          {
+            "name": "worki_dt",
+            "type": "character varying(8)"
+          },
+          {
+            "name": "pcp_wkdy_peri",
+            "type": "character varying(8)"
+          },
+          {
+            "name": "c_financebegindate",
+            "type": "character varying(8)"
+          },
+          {
+            "name": "apptm_cur_defn_pstn_dt",
+            "type": "character varying(8)"
+          }
+        ],
+        "primaryKey": [
+          "userid"
+        ]
+      },
+      "fileseries_para": {
+        "columns": [
+          {
+            "name": "key",
+            "type": "character varying(200)"
+          },
+          {
+            "name": "value",
+            "type": "character varying(400)"
+          },
+          {
+            "name": "content",
+            "type": "character varying(400)"
+          },
+          {
+            "name": "value2",
+            "type": "character varying(40)"
+          }
+        ],
+        "primaryKey": []
+      },
+      "spring_session": {
+        "columns": [
+          {
+            "name": "primary_id",
+            "type": "character(36)"
+          },
+          {
+            "name": "session_id",
+            "type": "character(36)"
+          },
+          {
+            "name": "creation_time",
+            "type": "bigint"
+          },
+          {
+            "name": "last_access_time",
+            "type": "bigint"
+          },
+          {
+            "name": "max_inactive_interval",
+            "type": "integer"
+          },
+          {
+            "name": "expiry_time",
+            "type": "bigint"
+          },
+          {
+            "name": "principal_name",
+            "type": "character(100)"
+          }
+        ],
+        "primaryKey": [
+          "primary_id"
+        ]
+      },
+      "orgavailable_tmp": {
+        "columns": [
+          {
+            "name": "org_refno",
+            "type": "character varying(5)"
+          },
+          {
+            "name": "org_name",
+            "type": "character varying(480)"
+          },
+          {
+            "name": "org_engnm",
+            "type": "character varying(2000)"
+          },
+          {
+            "name": "org_lvl",
+            "type": "character varying(3)"
+          },
+          {
+            "name": "org_idr",
+            "type": "character varying(2)"
+          },
+          {
+            "name": "org_tp_code",
+            "type": "character varying(2)"
+          },
+          {
+            "name": "ovsea_org_ctgy_code",
+            "type": "character varying(1)"
+          },
+          {
+            "name": "ovsea_org_tg_grd_code",
+            "type": "character varying(1)"
+          },
+          {
+            "name": "prpfx",
+            "type": "character varying(2)"
+          },
+          {
+            "name": "pnbrn_org_refno",
+            "type": "character varying(5)"
+          },
+          {
+            "name": "org_sts",
+            "type": "character varying(1)"
+          },
+          {
+            "name": "dyst_idr",
+            "type": "character varying(1)"
+          },
+          {
+            "name": "org_bopr_dt",
+            "type": "character varying(128)"
+          }
+        ],
+        "primaryKey": [
+          "org_refno"
+        ]
+      },
+      "stroageconfig": {
+        "columns": [
+          {
+            "name": "service_name",
+            "type": "character varying(128)"
+          },
+          {
+            "name": "user_name",
+            "type": "character varying(512)"
+          },
+          {
+            "name": "password",
+            "type": "character varying(512)"
+          },
+          {
+            "name": "host",
+            "type": "character varying(2048)"
+          },
+          {
+            "name": "timeout",
+            "type": "numeric(5,0)"
+          },
+          {
+            "name": "create_time",
+            "type": "timestamp(0) without time zone"
+          },
+          {
+            "name": "port",
+            "type": "numeric(5,0)"
+          },
+          {
+            "name": "root_directory",
+            "type": "character varying(128)"
+          },
+          {
+            "name": "data_connect_mode",
+            "type": "character(1)"
+          },
+          {
+            "name": "sendway",
+            "type": "numeric(2,0)"
+          }
+        ],
+        "primaryKey": [
+          "service_name"
+        ]
+      },
+      "spring_session_attributes": {
+        "columns": [
+          {
+            "name": "session_primary_id",
+            "type": "character(36)"
+          },
+          {
+            "name": "attribute_name",
+            "type": "character(200)"
+          },
+          {
+            "name": "attribute_bytes",
+            "type": "bytea"
+          }
+        ],
+        "primaryKey": []
+      },
+      "swiftftpfileinfo": {
+        "columns": [
+          {
+            "name": "file_name",
+            "type": "character varying(512)"
+          },
+          {
+            "name": "file_trfrm_name",
+            "type": "character varying(512)"
+          },
+          {
+            "name": "file_trfrm_path",
+            "type": "character varying(512)"
+          },
+          {
+            "name": "file_trfrm_wait_path",
+            "type": "character varying(512)"
+          },
+          {
+            "name": "file_trfrm_err_name",
+            "type": "character varying(512)"
+          },
+          {
+            "name": "file_trfrm_err_path",
+            "type": "character varying(512)"
+          },
+          {
+            "name": "file_rslt_name",
+            "type": "character varying(512)"
+          },
+          {
+            "name": "file_rslt_alias",
+            "type": "character varying(512)"
+          },
+          {
+            "name": "file_rslt_err_name",
+            "type": "character varying(512)"
+          },
+          {
+            "name": "file_rslt_path",
+            "type": "character varying(512)"
+          },
+          {
+            "name": "file_rslt_back_path",
+            "type": "character varying(512)"
+          },
+          {
+            "name": "file_rslt_front_path",
+            "type": "character varying(512)"
+          },
+          {
+            "name": "op_type",
+            "type": "character varying(5)"
+          },
+          {
+            "name": "file_type",
+            "type": "character varying(5)"
+          },
+          {
+            "name": "op_status",
+            "type": "character varying(5)"
+          },
+          {
+            "name": "chg_status",
+            "type": "character varying(5)"
+          },
+          {
+            "name": "rslt_err_status",
+            "type": "character varying(5)"
+          },
+          {
+            "name": "file_path",
+            "type": "character varying(512)"
+          },
+          {
+            "name": "teller_id",
+            "type": "character varying(20)"
+          },
+          {
+            "name": "termin_id",
+            "type": "character varying(20)"
+          },
+          {
+            "name": "system_flag",
+            "type": "character varying(20)"
+          },
+          {
+            "name": "create_date",
+            "type": "timestamp without time zone"
+          },
+          {
+            "name": "transform_date",
+            "type": "timestamp without time zone"
+          },
+          {
+            "name": "result_date",
+            "type": "timestamp without time zone"
+          }
+        ],
+        "primaryKey": [
+          "file_name"
+        ]
+      },
+      "transferfilerecord": {
+        "columns": [
+          {
+            "name": "filename",
+            "type": "character varying(512)"
+          },
+          {
+            "name": "apsysid",
+            "type": "character(10)"
+          },
+          {
+            "name": "srvcde",
+            "type": "character varying(32)"
+          },
+          {
+            "name": "opflag",
+            "type": "character(1)"
+          },
+          {
+            "name": "currentnas",
+            "type": "character varying(512)"
+          },
+          {
+            "name": "status",
+            "type": "numeric(11,0)"
+          },
+          {
+            "name": "createtime",
+            "type": "timestamp(0) without time zone"
+          },
+          {
+            "name": "transfertype",
+            "type": "character varying(64)"
+          }
+        ],
+        "primaryKey": [
+          "filename",
+          "transfertype"
+        ]
+      },
+      "wttfileauto": {
+        "columns": [
+          {
+            "name": "traceno",
+            "type": "character(16)"
+          },
+          {
+            "name": "ctlname",
+            "type": "character varying(256)"
+          },
+          {
+            "name": "apsysid",
+            "type": "character varying(10)"
+          },
+          {
+            "name": "iszip",
+            "type": "character(1)"
+          },
+          {
+            "name": "filename",
+            "type": "character varying(128)"
+          },
+          {
+            "name": "upbranch",
+            "type": "character(5)"
+          },
+          {
+            "name": "branchcode",
+            "type": "character(5)"
+          },
+          {
+            "name": "ctltrandate",
+            "type": "character(8)"
+          },
+          {
+            "name": "ctltrantime",
+            "type": "character(6)"
+          },
+          {
+            "name": "trandate",
+            "type": "character(8)"
+          },
+          {
+            "name": "trantime",
+            "type": "character(6)"
+          },
+          {
+            "name": "status",
+            "type": "character(1)"
+          },
+          {
+            "name": "retcode",
+            "type": "character varying(10)"
+          },
+          {
+            "name": "retmsg",
+            "type": "character varying(200)"
+          },
+          {
+            "name": "reserve1",
+            "type": "character varying(200)"
+          },
+          {
+            "name": "reserve2",
+            "type": "character varying(200)"
+          },
+          {
+            "name": "reserve3",
+            "type": "character varying(200)"
+          }
+        ],
+        "primaryKey": [
+          "traceno"
+        ]
+      },
+      "wttfileauto_bak": {
+        "columns": [
+          {
+            "name": "traceno",
+            "type": "character(16)"
+          },
+          {
+            "name": "ctlname",
+            "type": "character varying(256)"
+          },
+          {
+            "name": "apsysid",
+            "type": "character varying(10)"
+          },
+          {
+            "name": "iszip",
+            "type": "character(1)"
+          },
+          {
+            "name": "filename",
+            "type": "character varying(128)"
+          },
+          {
+            "name": "upbranch",
+            "type": "character(5)"
+          },
+          {
+            "name": "branchcode",
+            "type": "character(5)"
+          },
+          {
+            "name": "ctltrandate",
+            "type": "character(8)"
+          },
+          {
+            "name": "ctltrantime",
+            "type": "character(6)"
+          },
+          {
+            "name": "trandate",
+            "type": "character(8)"
+          },
+          {
+            "name": "trantime",
+            "type": "character(6)"
+          },
+          {
+            "name": "status",
+            "type": "character(1)"
+          },
+          {
+            "name": "retcode",
+            "type": "character varying(10)"
+          },
+          {
+            "name": "retmsg",
+            "type": "character varying(200)"
+          },
+          {
+            "name": "reserve1",
+            "type": "character varying(200)"
+          },
+          {
+            "name": "reserve2",
+            "type": "character varying(200)"
+          },
+          {
+            "name": "reserve3",
+            "type": "character varying(200)"
+          }
+        ],
+        "primaryKey": [
+          "traceno"
+        ]
+      },
+      "wttfilehand": {
+        "columns": [
+          {
+            "name": "traceno",
+            "type": "character(16)"
+          },
+          {
+            "name": "apsysid",
+            "type": "character varying(10)"
+          },
+          {
+            "name": "filename",
+            "type": "character varying(256)"
+          },
+          {
+            "name": "iszip",
+            "type": "character(1)"
+          },
+          {
+            "name": "upbranch",
+            "type": "character(5)"
+          },
+          {
+            "name": "branchcode",
+            "type": "character(5)"
+          },
+          {
+            "name": "departmentid",
+            "type": "character(2)"
+          },
+          {
+            "name": "teller",
+            "type": "character(9)"
+          },
+          {
+            "name": "trandate",
+            "type": "character(8)"
+          },
+          {
+            "name": "trantime",
+            "type": "character(6)"
+          },
+          {
+            "name": "checkteller",
+            "type": "character(9)"
+          },
+          {
+            "name": "checkdate",
+            "type": "character(8)"
+          },
+          {
+            "name": "checktime",
+            "type": "character(6)"
+          },
+          {
+            "name": "status",
+            "type": "character(1)"
+          },
+          {
+            "name": "retmsg1",
+            "type": "character varying(200)"
+          },
+          {
+            "name": "retmsg2",
+            "type": "character varying(200)"
+          },
+          {
+            "name": "reserve1",
+            "type": "character varying(200)"
+          },
+          {
+            "name": "reserve2",
+            "type": "character varying(200)"
+          },
+          {
+            "name": "reserve3",
+            "type": "character varying(200)"
+          },
+          {
+            "name": "filehash",
+            "type": "character varying(256)"
+          }
+        ],
+        "primaryKey": [
+          "traceno"
+        ]
+      },
+      "wttfileftpctlbyreg": {
+        "columns": [
+          {
+            "name": "getsrvcde",
+            "type": "character varying(30)"
+          },
+          {
+            "name": "handle_flag",
+            "type": "character(1)"
+          },
+          {
+            "name": "state",
+            "type": "character(1)"
+          },
+          {
+            "name": "retsrvcde",
+            "type": "character varying(30)"
+          },
+          {
+            "name": "upbranch",
+            "type": "character(5)"
+          }
+        ],
+        "primaryKey": [
+          "getsrvcde"
+        ]
+      },
+      "wttfilehand_bak": {
+        "columns": [
+          {
+            "name": "traceno",
+            "type": "character(16)"
+          },
+          {
+            "name": "apsysid",
+            "type": "character varying(10)"
+          },
+          {
+            "name": "filename",
+            "type": "character varying(256)"
+          },
+          {
+            "name": "iszip",
+            "type": "character(1)"
+          },
+          {
+            "name": "upbranch",
+            "type": "character(5)"
+          },
+          {
+            "name": "branchcode",
+            "type": "character(5)"
+          },
+          {
+            "name": "departmentid",
+            "type": "character(2)"
+          },
+          {
+            "name": "teller",
+            "type": "character(9)"
+          },
+          {
+            "name": "trandate",
+            "type": "character(8)"
+          },
+          {
+            "name": "trantime",
+            "type": "character(6)"
+          },
+          {
+            "name": "checkteller",
+            "type": "character(9)"
+          },
+          {
+            "name": "checkdate",
+            "type": "character(8)"
+          },
+          {
+            "name": "checktime",
+            "type": "character(6)"
+          },
+          {
+            "name": "status",
+            "type": "character(1)"
+          },
+          {
+            "name": "retmsg1",
+            "type": "character varying(200)"
+          },
+          {
+            "name": "retmsg2",
+            "type": "character varying(200)"
+          },
+          {
+            "name": "reserve1",
+            "type": "character varying(200)"
+          },
+          {
+            "name": "reserve2",
+            "type": "character varying(200)"
+          },
+          {
+            "name": "reserve3",
+            "type": "character varying(200)"
+          }
+        ],
+        "primaryKey": [
+          "traceno"
+        ]
+      },
+      "wttfilerecord": {
+        "columns": [
+          {
+            "name": "srcfilername",
+            "type": "character varying(256)"
+          },
+          {
+            "name": "source",
+            "type": "character(1)"
+          },
+          {
+            "name": "state",
+            "type": "character(1)"
+          },
+          {
+            "name": "ftpsrvcde",
+            "type": "character varying(30)"
+          },
+          {
+            "name": "iszip",
+            "type": "character(1)"
+          },
+          {
+            "name": "getretsrvcde",
+            "type": "character varying(30)"
+          },
+          {
+            "name": "apsysid",
+            "type": "character varying(10)"
+          },
+          {
+            "name": "srcsuffix",
+            "type": "character varying(10)"
+          },
+          {
+            "name": "destsuffix",
+            "type": "character varying(10)"
+          },
+          {
+            "name": "upbranch",
+            "type": "character(5)"
+          },
+          {
+            "name": "branchcode",
+            "type": "character(5)"
+          },
+          {
+            "name": "retsrvcde",
+            "type": "character varying(30)"
+          },
+          {
+            "name": "returnfilename",
+            "type": "character varying(256)"
+          },
+          {
+            "name": "script",
+            "type": "character varying(256)"
+          },
+          {
+            "name": "trandate",
+            "type": "character(8)"
+          },
+          {
+            "name": "trantime",
+            "type": "character(6)"
+          },
+          {
+            "name": "remarks",
+            "type": "character varying(256)"
+          },
+          {
+            "name": "ctlname",
+            "type": "character varying(256)"
+          },
+          {
+            "name": "opertraceno",
+            "type": "character(16)"
+          },
+          {
+            "name": "reserve1",
+            "type": "character varying(200)"
+          },
+          {
+            "name": "reserve2",
+            "type": "character varying(200)"
+          },
+          {
+            "name": "reserve3",
+            "type": "character varying(200)"
+          },
+          {
+            "name": "nowuseftp",
+            "type": "character(1)"
+          },
+          {
+            "name": "updatetime",
+            "type": "timestamp(0) without time zone"
+          },
+          {
+            "name": "returndate",
+            "type": "character varying(8)"
+          }
+        ],
+        "primaryKey": [
+          "srcfilername"
+        ]
+      },
+      "wttfilerecord_bak": {
+        "columns": [
+          {
+            "name": "srcfilername",
+            "type": "character varying(256)"
+          },
+          {
+            "name": "source",
+            "type": "character(1)"
+          },
+          {
+            "name": "state",
+            "type": "character(1)"
+          },
+          {
+            "name": "ftpsrvcde",
+            "type": "character varying(30)"
+          },
+          {
+            "name": "iszip",
+            "type": "character(1)"
+          },
+          {
+            "name": "getretsrvcde",
+            "type": "character varying(30)"
+          },
+          {
+            "name": "apsysid",
+            "type": "character varying(10)"
+          },
+          {
+            "name": "srcsuffix",
+            "type": "character varying(10)"
+          },
+          {
+            "name": "destsuffix",
+            "type": "character varying(10)"
+          },
+          {
+            "name": "upbranch",
+            "type": "character(5)"
+          },
+          {
+            "name": "branchcode",
+            "type": "character(5)"
+          },
+          {
+            "name": "retsrvcde",
+            "type": "character varying(30)"
+          },
+          {
+            "name": "returnfilename",
+            "type": "character varying(256)"
+          },
+          {
+            "name": "script",
+            "type": "character varying(256)"
+          },
+          {
+            "name": "trandate",
+            "type": "character(8)"
+          },
+          {
+            "name": "trantime",
+            "type": "character(6)"
+          },
+          {
+            "name": "remarks",
+            "type": "character varying(256)"
+          },
+          {
+            "name": "ctlname",
+            "type": "character varying(256)"
+          },
+          {
+            "name": "opertraceno",
+            "type": "character(16)"
+          },
+          {
+            "name": "reserve1",
+            "type": "character varying(200)"
+          },
+          {
+            "name": "reserve2",
+            "type": "character varying(200)"
+          },
+          {
+            "name": "reserve3",
+            "type": "character varying(200)"
+          },
+          {
+            "name": "nowuseftp",
+            "type": "character(1)"
+          },
+          {
+            "name": "updatetime",
+            "type": "timestamp(0) without time zone"
+          }
+        ],
+        "primaryKey": [
+          "srcfilername"
+        ]
+      },
+      "wttfileregexp": {
+        "columns": [
+          {
+            "name": "apsysid",
+            "type": "character varying(10)"
+          },
+          {
+            "name": "fileregexp",
+            "type": "character varying(128)"
+          },
+          {
+            "name": "ftpsrvcde",
+            "type": "character varying(30)"
+          },
+          {
+            "name": "ftpmode",
+            "type": "character(1)"
+          },
+          {
+            "name": "script",
+            "type": "character varying(256)"
+          },
+          {
+            "name": "retsrvcde",
+            "type": "character varying(30)"
+          },
+          {
+            "name": "srcsuffix",
+            "type": "character varying(10)"
+          },
+          {
+            "name": "destsuffix",
+            "type": "character varying(10)"
+          },
+          {
+            "name": "checkbranch",
+            "type": "character(1)"
+          },
+          {
+            "name": "branchpst",
+            "type": "numeric"
+          },
+          {
+            "name": "namerule",
+            "type": "character varying(400)"
+          },
+          {
+            "name": "isforauto",
+            "type": "character(1)"
+          },
+          {
+            "name": "reserved1",
+            "type": "character varying(200)"
+          },
+          {
+            "name": "reserved2",
+            "type": "character varying(200)"
+          },
+          {
+            "name": "reserved3",
+            "type": "character varying(200)"
+          },
+          {
+            "name": "reserved4",
+            "type": "character varying(200)"
+          },
+          {
+            "name": "needmonitor",
+            "type": "character(1)"
+          },
+          {
+            "name": "needbeat",
+            "type": "character(1)"
+          },
+          {
+            "name": "reserved5",
+            "type": "character varying(200)"
+          },
+          {
+            "name": "reserved6",
+            "type": "character varying(200)"
+          },
+          {
+            "name": "reserved7",
+            "type": "character varying(200)"
+          }
+        ],
+        "primaryKey": [
+          "apsysid"
+        ]
+      },
+      "wttfuncgroup": {
+        "columns": [
+          {
+            "name": "funcgrpid",
+            "type": "numeric(2,0)"
+          },
+          {
+            "name": "entry",
+            "type": "character varying(60)"
+          },
+          {
+            "name": "description",
+            "type": "character varying(160)"
+          }
+        ],
+        "primaryKey": [
+          "funcgrpid"
+        ]
+      },
+      "wttfunction": {
+        "columns": [
+          {
+            "name": "funcid",
+            "type": "character(4)"
+          },
+          {
+            "name": "funcgrpid",
+            "type": "numeric(2,0)"
+          },
+          {
+            "name": "functype",
+            "type": "character(1)"
+          },
+          {
+            "name": "entry",
+            "type": "character varying(60)"
+          },
+          {
+            "name": "target",
+            "type": "character varying(200)"
+          },
+          {
+            "name": "querystring",
+            "type": "character varying(600)"
+          },
+          {
+            "name": "description",
+            "type": "character varying(160)"
+          }
+        ],
+        "primaryKey": [
+          "funcid"
+        ]
+      },
+      "wtthelp": {
+        "columns": [
+          {
+            "name": "docname",
+            "type": "character varying(120)"
+          },
+          {
+            "name": "mdate",
+            "type": "character varying(20)"
+          },
+          {
+            "name": "batchnum",
+            "type": "character varying(20)"
+          },
+          {
+            "name": "path",
+            "type": "character varying(200)"
+          }
+        ],
+        "primaryKey": [
+          "docname"
+        ]
+      },
+      "wttoptionfuncrelation": {
+        "columns": [
+          {
+            "name": "functionid",
+            "type": "character(4)"
+          },
+          {
+            "name": "optionid",
+            "type": "character(6)"
+          },
+          {
+            "name": "parentfid",
+            "type": "character(4)"
+          },
+          {
+            "name": "optionsn",
+            "type": "numeric(3,0)"
+          }
+        ],
+        "primaryKey": [
+          "functionid"
+        ]
+      },
+      "wttrole": {
+        "columns": [
+          {
+            "name": "roleid",
+            "type": "character(6)"
+          },
+          {
+            "name": "upperrole",
+            "type": "character(6)"
+          },
+          {
+            "name": "rolename",
+            "type": "character varying(40)"
+          }
+        ],
+        "primaryKey": [
+          "roleid"
+        ]
+      },
+      "wttrole_bak": {
+        "columns": [
+          {
+            "name": "roleid",
+            "type": "character(6)"
+          },
+          {
+            "name": "upperrole",
+            "type": "character(6)"
+          },
+          {
+            "name": "rolename",
+            "type": "character varying(40)"
+          }
+        ],
+        "primaryKey": [
+          "roleid"
+        ]
+      },
+      "wttrole_load": {
+        "columns": [
+          {
+            "name": "roleid",
+            "type": "character(6)"
+          },
+          {
+            "name": "upperrole",
+            "type": "character(6)"
+          },
+          {
+            "name": "rolename",
+            "type": "character varying(40)"
+          }
+        ],
+        "primaryKey": [
+          "roleid"
+        ]
+      },
+      "wttrolefuncrelation": {
+        "columns": [
+          {
+            "name": "roleid",
+            "type": "character(6)"
+          },
+          {
+            "name": "funcid",
+            "type": "character(4)"
+          },
+          {
+            "name": "adminflag",
+            "type": "character(1)"
+          }
+        ],
+        "primaryKey": [
+          "funcid",
+          "roleid"
+        ]
+      },
+      "wttrolefuncrelation_bak": {
+        "columns": [
+          {
+            "name": "roleid",
+            "type": "character(6)"
+          },
+          {
+            "name": "funcid",
+            "type": "character(4)"
+          },
+          {
+            "name": "adminflag",
+            "type": "character(1)"
+          }
+        ],
+        "primaryKey": [
+          "funcid",
+          "roleid"
+        ]
+      },
+      "wttrolefuncrelation_load": {
+        "columns": [
+          {
+            "name": "roleid",
+            "type": "character(6)"
+          },
+          {
+            "name": "funcid",
+            "type": "character(4)"
+          },
+          {
+            "name": "adminflag",
+            "type": "character(1)"
+          }
+        ],
+        "primaryKey": [
+          "funcid",
+          "roleid"
+        ]
+      },
+      "wttuser": {
+        "columns": [
+          {
+            "name": "userid",
+            "type": "character(9)"
+          },
+          {
+            "name": "departmentid",
+            "type": "character(2)"
+          },
+          {
+            "name": "branchcode",
+            "type": "character(5)"
+          },
+          {
+            "name": "roleid",
+            "type": "character(6)"
+          },
+          {
+            "name": "passwd",
+            "type": "character varying(100)"
+          },
+          {
+            "name": "username",
+            "type": "character varying(40)"
+          },
+          {
+            "name": "email",
+            "type": "character varying(120)"
+          },
+          {
+            "name": "telephone",
+            "type": "character varying(40)"
+          },
+          {
+            "name": "mobile",
+            "type": "character varying(40)"
+          },
+          {
+            "name": "status",
+            "type": "character(1)"
+          },
+          {
+            "name": "errtimes",
+            "type": "integer"
+          },
+          {
+            "name": "sessionid",
+            "type": "character varying(35)"
+          },
+          {
+            "name": "grade",
+            "type": "character varying(2)"
+          },
+          {
+            "name": "lstlogtime",
+            "type": "character varying(17)"
+          },
+          {
+            "name": "showversion",
+            "type": "character(1)"
+          },
+          {
+            "name": "pwdchged",
+            "type": "character(1)"
+          },
+          {
+            "name": "psdate",
+            "type": "character varying(8)"
+          },
+          {
+            "name": "ehrid",
+            "type": "character(7)"
+          },
+          {
+            "name": "isehrid",
+            "type": "character(1)"
+          },
+          {
+            "name": "isboundehr",
+            "type": "character(1)"
+          }
+        ],
+        "primaryKey": [
+          "userid"
+        ]
+      },
+      "wttuser_bak": {
+        "columns": [
+          {
+            "name": "userid",
+            "type": "character(9)"
+          },
+          {
+            "name": "departmentid",
+            "type": "character(2)"
+          },
+          {
+            "name": "branchcode",
+            "type": "character(5)"
+          },
+          {
+            "name": "roleid",
+            "type": "character(6)"
+          },
+          {
+            "name": "passwd",
+            "type": "character varying(100)"
+          },
+          {
+            "name": "username",
+            "type": "character varying(40)"
+          },
+          {
+            "name": "email",
+            "type": "character varying(120)"
+          },
+          {
+            "name": "telephone",
+            "type": "character varying(40)"
+          },
+          {
+            "name": "mobile",
+            "type": "character varying(40)"
+          },
+          {
+            "name": "status",
+            "type": "character(1)"
+          },
+          {
+            "name": "errtimes",
+            "type": "integer"
+          },
+          {
+            "name": "sessionid",
+            "type": "character varying(35)"
+          },
+          {
+            "name": "grade",
+            "type": "character varying(2)"
+          },
+          {
+            "name": "lstlogtime",
+            "type": "character varying(17)"
+          },
+          {
+            "name": "showversion",
+            "type": "character(1)"
+          },
+          {
+            "name": "pwdchged",
+            "type": "character(1)"
+          },
+          {
+            "name": "psdate",
+            "type": "character varying(8)"
+          },
+          {
+            "name": "ehrid",
+            "type": "character(7)"
+          },
+          {
+            "name": "isehrid",
+            "type": "character(1)"
+          },
+          {
+            "name": "isboundehr",
+            "type": "character(1)"
+          }
+        ],
+        "primaryKey": [
+          "userid"
+        ]
+      },
+      "wttuser_load": {
+        "columns": [
+          {
+            "name": "userid",
+            "type": "character(9)"
+          },
+          {
+            "name": "departmentid",
+            "type": "character(2)"
+          },
+          {
+            "name": "branchcode",
+            "type": "character(5)"
+          },
+          {
+            "name": "roleid",
+            "type": "character(6)"
+          },
+          {
+            "name": "passwd",
+            "type": "character varying(100)"
+          },
+          {
+            "name": "username",
+            "type": "character varying(40)"
+          },
+          {
+            "name": "email",
+            "type": "character varying(120)"
+          },
+          {
+            "name": "telephone",
+            "type": "character varying(40)"
+          },
+          {
+            "name": "mobile",
+            "type": "character varying(40)"
+          },
+          {
+            "name": "status",
+            "type": "character(1)"
+          },
+          {
+            "name": "errtimes",
+            "type": "integer"
+          },
+          {
+            "name": "sessionid",
+            "type": "character varying(35)"
+          },
+          {
+            "name": "grade",
+            "type": "character varying(2)"
+          },
+          {
+            "name": "lstlogtime",
+            "type": "character varying(17)"
+          },
+          {
+            "name": "showversion",
+            "type": "character(1)"
+          },
+          {
+            "name": "pwdchged",
+            "type": "character(1)"
+          },
+          {
+            "name": "psdate",
+            "type": "character varying(8)"
+          },
+          {
+            "name": "ehrid",
+            "type": "character(7)"
+          },
+          {
+            "name": "isehrid",
+            "type": "character(1)"
+          },
+          {
+            "name": "isboundehr",
+            "type": "character(1)"
+          }
+        ],
+        "primaryKey": [
+          "userid"
+        ]
+      },
+      "wttuseroperec": {
+        "columns": [
+          {
+            "name": "recordsn",
+            "type": "numeric(12,0)"
+          },
+          {
+            "name": "opertime",
+            "type": "timestamp(0) without time zone"
+          },
+          {
+            "name": "userid",
+            "type": "character varying(9)"
+          },
+          {
+            "name": "funcid",
+            "type": "character(4)"
+          },
+          {
+            "name": "taskid",
+            "type": "character varying(20)"
+          },
+          {
+            "name": "paramlist",
+            "type": "character varying(4000)"
+          },
+          {
+            "name": "remoteaddr",
+            "type": "character varying(30)"
+          },
+          {
+            "name": "resultflag",
+            "type": "character(10)"
+          }
+        ],
+        "primaryKey": [
+          "recordsn"
+        ]
+      },
+      "wttuseroperechis": {
+        "columns": [
+          {
+            "name": "recordsn",
+            "type": "numeric(12,0)"
+          },
+          {
+            "name": "opertime",
+            "type": "timestamp(0) without time zone"
+          },
+          {
+            "name": "userid",
+            "type": "character(9)"
+          },
+          {
+            "name": "funcid",
+            "type": "character(4)"
+          },
+          {
+            "name": "taskid",
+            "type": "character varying(20)"
+          },
+          {
+            "name": "paramlist",
+            "type": "character varying(4000)"
+          },
+          {
+            "name": "remoteaddr",
+            "type": "character varying(30)"
+          },
+          {
+            "name": "resultflag",
+            "type": "character(10)"
+          }
+        ],
+        "primaryKey": []
+      },
+      "wttusertask": {
+        "columns": [
+          {
+            "name": "funcid",
+            "type": "character(4)"
+          },
+          {
+            "name": "taskid",
+            "type": "character varying(20)"
+          },
+          {
+            "name": "significance",
+            "type": "numeric(2,0)"
+          },
+          {
+            "name": "label",
+            "type": "character varying(60)"
+          },
+          {
+            "name": "description",
+            "type": "character varying(160)"
+          }
+        ],
+        "primaryKey": [
+          "taskid",
+          "funcid"
+        ]
+      }
+    }
+  },
+  "OFILE": {
+    "schema": "tbpsos",
+    "sourceSha256": "d79ae21371892cfe233ef5a229613afbf223b902b6db00bc7c3700540b09ce84",
+    "tables": {
+      "apsystype": {
+        "columns": [
+          {
+            "name": "apsysid",
+            "type": "character(2)"
+          },
+          {
+            "name": "apsysname",
+            "type": "character varying(128)"
+          }
+        ],
+        "primaryKey": [
+          "apsysid"
+        ]
+      },
+      "backup_file_record": {
+        "columns": [
+          {
+            "name": "service_room_flag",
+            "type": "character(15)"
+          },
+          {
+            "name": "execute_time",
+            "type": "character(10)"
+          },
+          {
+            "name": "status",
+            "type": "character(1)"
+          },
+          {
+            "name": "update_time",
+            "type": "timestamp without time zone"
+          },
+          {
+            "name": "create_time",
+            "type": "timestamp without time zone"
+          }
+        ],
+        "primaryKey": [
+          "service_room_flag",
+          "execute_time"
+        ]
+      },
+      "bank_tmz_file_record": {
+        "columns": [
+          {
+            "name": "file_name",
+            "type": "character varying(50)"
+          },
+          {
+            "name": "source_path",
+            "type": "character varying(25)"
+          },
+          {
+            "name": "return_path",
+            "type": "character varying(25)"
+          },
+          {
+            "name": "backup_path",
+            "type": "character varying(25)"
+          },
+          {
+            "name": "status",
+            "type": "character(1)"
+          },
+          {
+            "name": "update_time",
+            "type": "timestamp without time zone"
+          },
+          {
+            "name": "create_time",
+            "type": "timestamp without time zone"
+          }
+        ],
+        "primaryKey": [
+          "file_name"
+        ]
+      },
+      "banktmz": {
+        "columns": [
+          {
+            "name": "tmzmode",
+            "type": "character(1)"
+          },
+          {
+            "name": "filedate",
+            "type": "character(8)"
+          },
+          {
+            "name": "tmzseqno",
+            "type": "character(19)"
+          },
+          {
+            "name": "bankcode",
+            "type": "character(3)"
+          },
+          {
+            "name": "branchcode",
+            "type": "character(5)"
+          },
+          {
+            "name": "tmzdescription",
+            "type": "character(1)"
+          },
+          {
+            "name": "tmzeasteight",
+            "type": "character(6)"
+          },
+          {
+            "name": "tmzgreen",
+            "type": "character(6)"
+          },
+          {
+            "name": "validatetime",
+            "type": "character(19)"
+          },
+          {
+            "name": "updatetime",
+            "type": "character(19)"
+          },
+          {
+            "name": "status",
+            "type": "character(1)"
+          },
+          {
+            "name": "jobid",
+            "type": "character varying(10)"
+          },
+          {
+            "name": "updatestatus",
+            "type": "character(1)"
+          }
+        ],
+        "primaryKey": [
+          "tmzseqno",
+          "filedate"
+        ]
+      },
+      "bps_pilot_bank": {
+        "columns": [
+          {
+            "name": "bankcode",
+            "type": "character(3)"
+          },
+          {
+            "name": "timezone",
+            "type": "character varying(6)"
+          },
+          {
+            "name": "bankname",
+            "type": "character varying(200)"
+          },
+          {
+            "name": "reserve1",
+            "type": "character varying(100)"
+          },
+          {
+            "name": "reserve2",
+            "type": "character varying(100)"
+          }
+        ],
+        "primaryKey": [
+          "bankcode"
+        ]
+      },
+      "bps_role_filetype_r": {
+        "columns": [
+          {
+            "name": "roleid",
+            "type": "character(6)"
+          },
+          {
+            "name": "busid",
+            "type": "character(5)"
+          },
+          {
+            "name": "adminflag",
+            "type": "character(1)"
+          }
+        ],
+        "primaryKey": [
+          "roleid",
+          "busid"
+        ]
+      },
+      "bps_role_filetype_r_bak": {
+        "columns": [
+          {
+            "name": "roleid",
+            "type": "character(6)"
+          },
+          {
+            "name": "busid",
+            "type": "character(5)"
+          },
+          {
+            "name": "adminflag",
+            "type": "character(1)"
+          }
+        ],
+        "primaryKey": [
+          "roleid",
+          "busid"
+        ]
+      },
+      "bps_role_menu_r": {
+        "columns": [
+          {
+            "name": "roleid",
+            "type": "character(6)"
+          },
+          {
+            "name": "menuid",
+            "type": "character(3)"
+          },
+          {
+            "name": "adminflag",
+            "type": "character(1)"
+          }
+        ],
+        "primaryKey": [
+          "roleid",
+          "menuid"
+        ]
+      },
+      "bps_role_menu_r_bak": {
+        "columns": [
+          {
+            "name": "roleid",
+            "type": "character(6)"
+          },
+          {
+            "name": "menuid",
+            "type": "character(3)"
+          },
+          {
+            "name": "adminflag",
+            "type": "character(1)"
+          }
+        ],
+        "primaryKey": [
+          "roleid",
+          "menuid"
+        ]
+      },
+      "bpsautopath": {
+        "columns": [
+          {
+            "name": "bankcode",
+            "type": "character(3)"
+          },
+          {
+            "name": "uploadpath",
+            "type": "character varying(256)"
+          },
+          {
+            "name": "downloadpath",
+            "type": "character varying(256)"
+          },
+          {
+            "name": "bakpath",
+            "type": "character varying(256)"
+          },
+          {
+            "name": "tmpsuffix",
+            "type": "character varying(10)"
+          },
+          {
+            "name": "downloadpathbak",
+            "type": "character varying(64)"
+          }
+        ],
+        "primaryKey": [
+          "bankcode"
+        ]
+      },
+      "bpsbank": {
+        "columns": [
+          {
+            "name": "bankcode",
+            "type": "character(3)"
+          },
+          {
+            "name": "timezone",
+            "type": "character varying(6)"
+          },
+          {
+            "name": "bankname",
+            "type": "character varying(200)"
+          },
+          {
+            "name": "reserve1",
+            "type": "character varying(100)"
+          },
+          {
+            "name": "reserve2",
+            "type": "character varying(100)"
+          }
+        ],
+        "primaryKey": [
+          "bankcode"
+        ]
+      },
+      "bpsbranch": {
+        "columns": [
+          {
+            "name": "bankcode",
+            "type": "character(3)"
+          },
+          {
+            "name": "branchcode",
+            "type": "character(5)"
+          },
+          {
+            "name": "branchname",
+            "type": "character varying(200)"
+          },
+          {
+            "name": "lvl",
+            "type": "character(1)"
+          }
+        ],
+        "primaryKey": [
+          "bankcode",
+          "branchcode"
+        ]
+      },
+      "bpsbranch_2": {
+        "columns": [
+          {
+            "name": "bankcode",
+            "type": "character(120)"
+          },
+          {
+            "name": "branchcode",
+            "type": "character(15)"
+          },
+          {
+            "name": "branchname",
+            "type": "character varying(200)"
+          },
+          {
+            "name": "lvl",
+            "type": "character(150)"
+          }
+        ],
+        "primaryKey": []
+      },
+      "bpsbusictl": {
+        "columns": [
+          {
+            "name": "bankcode",
+            "type": "character(3)"
+          },
+          {
+            "name": "apsysid",
+            "type": "character(2)"
+          },
+          {
+            "name": "filetype",
+            "type": "character varying(8)"
+          },
+          {
+            "name": "starttime",
+            "type": "character(14)"
+          },
+          {
+            "name": "endtime",
+            "type": "character(14)"
+          },
+          {
+            "name": "reserve1",
+            "type": "character varying(100)"
+          },
+          {
+            "name": "reserve2",
+            "type": "character varying(100)"
+          },
+          {
+            "name": "reserve3",
+            "type": "character varying(100)"
+          }
+        ],
+        "primaryKey": [
+          "bankcode",
+          "filetype",
+          "apsysid"
+        ]
+      },
+      "bpscdconf": {
+        "columns": [
+          {
+            "name": "bankcode",
+            "type": "character(3)"
+          },
+          {
+            "name": "apsysid",
+            "type": "character(2)"
+          },
+          {
+            "name": "filetype",
+            "type": "character varying(8)"
+          },
+          {
+            "name": "opflag",
+            "type": "character(1)"
+          },
+          {
+            "name": "nodename",
+            "type": "character varying(50)"
+          },
+          {
+            "name": "localpath",
+            "type": "character varying(256)"
+          },
+          {
+            "name": "remotepath",
+            "type": "character varying(256)"
+          },
+          {
+            "name": "tmpsuffix",
+            "type": "character varying(10)"
+          },
+          {
+            "name": "localbakpath",
+            "type": "character varying(256)"
+          },
+          {
+            "name": "remotebakpath",
+            "type": "character varying(256)"
+          },
+          {
+            "name": "worktime",
+            "type": "character varying(50)"
+          },
+          {
+            "name": "reserve1",
+            "type": "character varying(100)"
+          },
+          {
+            "name": "reserve2",
+            "type": "character varying(100)"
+          }
+        ],
+        "primaryKey": [
+          "bankcode",
+          "apsysid",
+          "filetype",
+          "opflag"
+        ]
+      },
+      "bpsdepartment": {
+        "columns": [
+          {
+            "name": "id",
+            "type": "character(2)"
+          },
+          {
+            "name": "name",
+            "type": "character varying(120)"
+          }
+        ],
+        "primaryKey": [
+          "id"
+        ]
+      },
+      "bpsfilemanual": {
+        "columns": [
+          {
+            "name": "traceno",
+            "type": "character(16)"
+          },
+          {
+            "name": "apsysid",
+            "type": "character(2)"
+          },
+          {
+            "name": "filetype",
+            "type": "character varying(8)"
+          },
+          {
+            "name": "filename",
+            "type": "character varying(128)"
+          },
+          {
+            "name": "bankcode",
+            "type": "character(3)"
+          },
+          {
+            "name": "branchcode",
+            "type": "character(5)"
+          },
+          {
+            "name": "depid",
+            "type": "character(2)"
+          },
+          {
+            "name": "teller",
+            "type": "character(2)"
+          },
+          {
+            "name": "trandate",
+            "type": "character(8)"
+          },
+          {
+            "name": "trantime",
+            "type": "character(6)"
+          },
+          {
+            "name": "oldstatus",
+            "type": "character(1)"
+          },
+          {
+            "name": "newstatus",
+            "type": "character(1)"
+          },
+          {
+            "name": "reserve1",
+            "type": "character varying(100)"
+          },
+          {
+            "name": "reserve2",
+            "type": "character varying(100)"
+          },
+          {
+            "name": "reserve3",
+            "type": "character varying(100)"
+          }
+        ],
+        "primaryKey": [
+          "traceno"
+        ]
+      },
+      "bpsfilemanual_bak": {
+        "columns": [
+          {
+            "name": "traceno",
+            "type": "character(16)"
+          },
+          {
+            "name": "apsysid",
+            "type": "character(2)"
+          },
+          {
+            "name": "filetype",
+            "type": "character varying(8)"
+          },
+          {
+            "name": "filename",
+            "type": "character varying(128)"
+          },
+          {
+            "name": "bankcode",
+            "type": "character(3)"
+          },
+          {
+            "name": "branchcode",
+            "type": "character(5)"
+          },
+          {
+            "name": "depid",
+            "type": "character(2)"
+          },
+          {
+            "name": "teller",
+            "type": "character(2)"
+          },
+          {
+            "name": "trandate",
+            "type": "character(8)"
+          },
+          {
+            "name": "trantime",
+            "type": "character(6)"
+          },
+          {
+            "name": "oldstatus",
+            "type": "character(1)"
+          },
+          {
+            "name": "newstatus",
+            "type": "character(1)"
+          },
+          {
+            "name": "reserve1",
+            "type": "character varying(100)"
+          },
+          {
+            "name": "reserve2",
+            "type": "character varying(100)"
+          },
+          {
+            "name": "reserve3",
+            "type": "character varying(100)"
+          }
+        ],
+        "primaryKey": [
+          "traceno"
+        ]
+      },
+      "bpsfilerecord": {
+        "columns": [
+          {
+            "name": "srcfilername",
+            "type": "character varying(128)"
+          },
+          {
+            "name": "source",
+            "type": "character(1)"
+          },
+          {
+            "name": "state",
+            "type": "character(1)"
+          },
+          {
+            "name": "iszip",
+            "type": "character(1)"
+          },
+          {
+            "name": "apsysid",
+            "type": "character varying(2)"
+          },
+          {
+            "name": "filetype",
+            "type": "character varying(8)"
+          },
+          {
+            "name": "bankcode",
+            "type": "character(3)"
+          },
+          {
+            "name": "branchcode",
+            "type": "character(5)"
+          },
+          {
+            "name": "depid",
+            "type": "character(2)"
+          },
+          {
+            "name": "returnfilename",
+            "type": "character varying(128)"
+          },
+          {
+            "name": "script",
+            "type": "character varying(128)"
+          },
+          {
+            "name": "trandate",
+            "type": "character(8)"
+          },
+          {
+            "name": "trantime",
+            "type": "character(6)"
+          },
+          {
+            "name": "remarks",
+            "type": "character varying(128)"
+          },
+          {
+            "name": "opertraceno",
+            "type": "character(16)"
+          },
+          {
+            "name": "reserve1",
+            "type": "character varying(100)"
+          },
+          {
+            "name": "reserve2",
+            "type": "character varying(100)"
+          },
+          {
+            "name": "reserve3",
+            "type": "character varying(100)"
+          },
+          {
+            "name": "update_time",
+            "type": "timestamp without time zone"
+          }
+        ],
+        "primaryKey": [
+          "srcfilername"
+        ]
+      },
+      "bpsfilerecord_bak": {
+        "columns": [
+          {
+            "name": "srcfilername",
+            "type": "character varying(128)"
+          },
+          {
+            "name": "source",
+            "type": "character(1)"
+          },
+          {
+            "name": "state",
+            "type": "character(1)"
+          },
+          {
+            "name": "iszip",
+            "type": "character(1)"
+          },
+          {
+            "name": "apsysid",
+            "type": "character varying(2)"
+          },
+          {
+            "name": "filetype",
+            "type": "character varying(8)"
+          },
+          {
+            "name": "bankcode",
+            "type": "character(3)"
+          },
+          {
+            "name": "branchcode",
+            "type": "character(5)"
+          },
+          {
+            "name": "depid",
+            "type": "character(2)"
+          },
+          {
+            "name": "returnfilename",
+            "type": "character varying(128)"
+          },
+          {
+            "name": "script",
+            "type": "character varying(128)"
+          },
+          {
+            "name": "trandate",
+            "type": "character(8)"
+          },
+          {
+            "name": "trantime",
+            "type": "character(6)"
+          },
+          {
+            "name": "remarks",
+            "type": "character varying(128)"
+          },
+          {
+            "name": "opertraceno",
+            "type": "character(16)"
+          },
+          {
+            "name": "reserve1",
+            "type": "character varying(100)"
+          },
+          {
+            "name": "reserve2",
+            "type": "character varying(100)"
+          },
+          {
+            "name": "reserve3",
+            "type": "character varying(100)"
+          },
+          {
+            "name": "update_time",
+            "type": "timestamp without time zone"
+          }
+        ],
+        "primaryKey": [
+          "srcfilername"
+        ]
+      },
+      "bpsftpconfig": {
+        "columns": [
+          {
+            "name": "bankcode",
+            "type": "character(3)"
+          },
+          {
+            "name": "filetype",
+            "type": "character varying(10)"
+          },
+          {
+            "name": "ipaddr",
+            "type": "character varying(2048)"
+          },
+          {
+            "name": "port",
+            "type": "integer"
+          },
+          {
+            "name": "ftp_user",
+            "type": "character varying(64)"
+          },
+          {
+            "name": "ftp_password",
+            "type": "character varying(128)"
+          },
+          {
+            "name": "timeout",
+            "type": "integer"
+          },
+          {
+            "name": "retry_num",
+            "type": "integer"
+          },
+          {
+            "name": "retry_sleeptime",
+            "type": "integer"
+          },
+          {
+            "name": "local_path",
+            "type": "character varying(256)"
+          },
+          {
+            "name": "remote_path",
+            "type": "character varying(256)"
+          },
+          {
+            "name": "tmpsuffix",
+            "type": "character varying(16)"
+          },
+          {
+            "name": "send_path",
+            "type": "character varying(256)"
+          },
+          {
+            "name": "remark",
+            "type": "character varying(256)"
+          },
+          {
+            "name": "local_path_backup",
+            "type": "character varying(256)"
+          },
+          {
+            "name": "opflag",
+            "type": "character varying(5)"
+          },
+          {
+            "name": "apsysid",
+            "type": "character varying(5)"
+          },
+          {
+            "name": "srcsuffix",
+            "type": "character varying(10)"
+          },
+          {
+            "name": "destsuffix",
+            "type": "character varying(10)"
+          },
+          {
+            "name": "sendway",
+            "type": "integer"
+          },
+          {
+            "name": "dataconnectmode",
+            "type": "character(1)"
+          }
+        ],
+        "primaryKey": [
+          "bankcode",
+          "filetype",
+          "opflag",
+          "apsysid"
+        ]
+      },
+      "bpsfiletype": {
+        "columns": [
+          {
+            "name": "busid",
+            "type": "character(10)"
+          },
+          {
+            "name": "sysid",
+            "type": "character(2)"
+          },
+          {
+            "name": "filetype",
+            "type": "character varying(8)"
+          },
+          {
+            "name": "optype",
+            "type": "character(1)"
+          },
+          {
+            "name": "reserve1",
+            "type": "character varying(100)"
+          },
+          {
+            "name": "description",
+            "type": "character varying(200)"
+          }
+        ],
+        "primaryKey": [
+          "busid"
+        ]
+      },
+      "bpsmenutype": {
+        "columns": [
+          {
+            "name": "menuid",
+            "type": "character(3)"
+          },
+          {
+            "name": "menuname",
+            "type": "character varying(45)"
+          },
+          {
+            "name": "menutype",
+            "type": "character(1)"
+          },
+          {
+            "name": "groupid",
+            "type": "numeric(2,0)"
+          },
+          {
+            "name": "description",
+            "type": "character varying(150)"
+          },
+          {
+            "name": "reserve1",
+            "type": "character varying(100)"
+          },
+          {
+            "name": "target",
+            "type": "character varying(100)"
+          },
+          {
+            "name": "param",
+            "type": "character varying(100)"
+          }
+        ],
+        "primaryKey": [
+          "menuid"
+        ]
+      },
+      "bptoption": {
+        "columns": [
+          {
+            "name": "optionid",
+            "type": "character(6)"
+          },
+          {
+            "name": "optionsn",
+            "type": "numeric(2,0)"
+          },
+          {
+            "name": "label",
+            "type": "character varying(120)"
+          },
+          {
+            "name": "value",
+            "type": "character varying(120)"
+          },
+          {
+            "name": "description",
+            "type": "character varying(120)"
+          }
+        ],
+        "primaryKey": [
+          "optionid",
+          "optionsn"
+        ]
+      },
+      "distributedlock": {
+        "columns": [
+          {
+            "name": "transaction_id",
+            "type": "character varying(256)"
+          },
+          {
+            "name": "create_time",
+            "type": "timestamp(0) without time zone"
+          },
+          {
+            "name": "hostname",
+            "type": "character varying(64)"
+          },
+          {
+            "name": "expiry_time",
+            "type": "timestamp without time zone"
+          }
+        ],
+        "primaryKey": [
+          "transaction_id"
+        ]
+      },
+      "ehrmapping_tmp": {
+        "columns": [
+          {
+            "name": "domainaccounts",
+            "type": "character varying(100)"
+          },
+          {
+            "name": "sysusername",
+            "type": "character varying(100)"
+          },
+          {
+            "name": "branchid",
+            "type": "character varying(100)"
+          },
+          {
+            "name": "bank",
+            "type": "character varying(100)"
+          }
+        ],
+        "primaryKey": []
+      },
+      "ehruserinfo": {
+        "columns": [
+          {
+            "name": "empe_refno",
+            "type": "character(7)"
+          },
+          {
+            "name": "name",
+            "type": "character varying(320)"
+          },
+          {
+            "name": "empe_engnm",
+            "type": "character varying(512)"
+          },
+          {
+            "name": "defn_pstn_refno",
+            "type": "character varying(1024)"
+          },
+          {
+            "name": "defn_pstn_name",
+            "type": "character varying(1024)"
+          },
+          {
+            "name": "defn_pstn_engnm",
+            "type": "character varying(2048)"
+          },
+          {
+            "name": "worki_dt",
+            "type": "character(8)"
+          },
+          {
+            "name": "blng_org_refno",
+            "type": "character(5)"
+          },
+          {
+            "name": "intin_refno",
+            "type": "character(5)"
+          },
+          {
+            "name": "labor_itfo",
+            "type": "character(3)"
+          },
+          {
+            "name": "empe_sts",
+            "type": "character(2)"
+          },
+          {
+            "name": "dmsn_dt",
+            "type": "character(8)"
+          },
+          {
+            "name": "otj_sts",
+            "type": "character(2)"
+          }
+        ],
+        "primaryKey": [
+          "empe_refno"
+        ]
+      },
+      "fileseries_details": {
+        "columns": [
+          {
+            "name": "srcfilename",
+            "type": "character varying(100)"
+          },
+          {
+            "name": "detailseq",
+            "type": "character varying(12)"
+          },
+          {
+            "name": "detailtype",
+            "type": "character(1)"
+          },
+          {
+            "name": "colseq",
+            "type": "character varying(12)"
+          },
+          {
+            "name": "colbocsdeq",
+            "type": "character varying(12)"
+          },
+          {
+            "name": "colamlflag",
+            "type": "character varying(12)"
+          },
+          {
+            "name": "colcontent",
+            "type": "clob"
+          }
+        ],
+        "primaryKey": [
+          "srcfilename",
+          "detailseq"
+        ]
+      },
+      "fileseries_cdconf": {
+        "columns": [
+          {
+            "name": "cdconf",
+            "type": "character varying(10)"
+          },
+          {
+            "name": "opflag",
+            "type": "character(1)"
+          },
+          {
+            "name": "hostname",
+            "type": "character varying(50)"
+          },
+          {
+            "name": "cduser",
+            "type": "character varying(50)"
+          },
+          {
+            "name": "cdpassword",
+            "type": "character varying(150)"
+          },
+          {
+            "name": "localpath",
+            "type": "character varying(256)"
+          },
+          {
+            "name": "remotepath",
+            "type": "character varying(256)"
+          },
+          {
+            "name": "localbakpath",
+            "type": "character varying(256)"
+          },
+          {
+            "name": "remotebakpath",
+            "type": "character varying(256)"
+          },
+          {
+            "name": "srcsuffix",
+            "type": "character varying(10)"
+          },
+          {
+            "name": "destsuffix",
+            "type": "character varying(10)"
+          },
+          {
+            "name": "transsuffix",
+            "type": "character varying(10)"
+          },
+          {
+            "name": "port",
+            "type": "character varying(50)"
+          },
+          {
+            "name": "snode",
+            "type": "character varying(50)"
+          }
+        ],
+        "primaryKey": [
+          "cdconf",
+          "opflag"
+        ]
+      },
+      "ehruserinfo_tmp": {
+        "columns": [
+          {
+            "name": "empe_refno",
+            "type": "character(7)"
+          },
+          {
+            "name": "name",
+            "type": "character varying(320)"
+          },
+          {
+            "name": "empe_engnm",
+            "type": "character varying(512)"
+          },
+          {
+            "name": "defn_pstn_refno",
+            "type": "character varying(1024)"
+          },
+          {
+            "name": "defn_pstn_name",
+            "type": "character varying(1024)"
+          },
+          {
+            "name": "defn_pstn_engnm",
+            "type": "character varying(2048)"
+          },
+          {
+            "name": "worki_dt",
+            "type": "character(8)"
+          },
+          {
+            "name": "blng_org_refno",
+            "type": "character(5)"
+          },
+          {
+            "name": "intin_refno",
+            "type": "character(5)"
+          },
+          {
+            "name": "labor_itfo",
+            "type": "character(3)"
+          },
+          {
+            "name": "empe_sts",
+            "type": "character(2)"
+          },
+          {
+            "name": "dmsn_dt",
+            "type": "character(8)"
+          },
+          {
+            "name": "otj_sts",
+            "type": "character(2)"
+          }
+        ],
+        "primaryKey": []
+      },
+      "fileseries_filereg": {
+        "columns": [
+          {
+            "name": "workflow_type",
+            "type": "character varying(6)"
+          },
+          {
+            "name": "workflow_seq",
+            "type": "character(3)"
+          },
+          {
+            "name": "srcfilename",
+            "type": "character varying(100)"
+          },
+          {
+            "name": "filetype",
+            "type": "character varying(10)"
+          },
+          {
+            "name": "trandate",
+            "type": "character(8)"
+          },
+          {
+            "name": "transfilename",
+            "type": "character varying(100)"
+          },
+          {
+            "name": "retfilename",
+            "type": "character varying(100)"
+          },
+          {
+            "name": "state",
+            "type": "character(1)"
+          },
+          {
+            "name": "actionclass",
+            "type": "character varying(256)"
+          },
+          {
+            "name": "cdconf",
+            "type": "character varying(10)"
+          },
+          {
+            "name": "opflag",
+            "type": "character(1)"
+          },
+          {
+            "name": "initdate",
+            "type": "character varying(8)"
+          },
+          {
+            "name": "inittime",
+            "type": "character varying(6)"
+          },
+          {
+            "name": "senddate",
+            "type": "character varying(8)"
+          },
+          {
+            "name": "sendtime",
+            "type": "character varying(6)"
+          },
+          {
+            "name": "recvdate",
+            "type": "character varying(8)"
+          },
+          {
+            "name": "recvtime",
+            "type": "character varying(6)"
+          },
+          {
+            "name": "rctacttime",
+            "type": "character varying(14)"
+          },
+          {
+            "name": "remark",
+            "type": "character varying(100)"
+          },
+          {
+            "name": "err_jump",
+            "type": "character(3)"
+          },
+          {
+            "name": "lockflag",
+            "type": "character(1)"
+          }
+        ],
+        "primaryKey": [
+          "srcfilename",
+          "workflow_seq",
+          "workflow_type"
+        ]
+      },
+      "fileseries_para": {
+        "columns": [
+          {
+            "name": "key",
+            "type": "character varying(200)"
+          },
+          {
+            "name": "value",
+            "type": "character varying(800)"
+          },
+          {
+            "name": "content",
+            "type": "character varying(800)"
+          },
+          {
+            "name": "value2",
+            "type": "character varying(20)"
+          }
+        ],
+        "primaryKey": [
+          "key",
+          "value2"
+        ]
+      },
+      "fileseries_workflow": {
+        "columns": [
+          {
+            "name": "workflow_type",
+            "type": "character varying(6)"
+          },
+          {
+            "name": "workflow_seq",
+            "type": "character(3)"
+          },
+          {
+            "name": "cdconf",
+            "type": "character varying(10)"
+          },
+          {
+            "name": "opflag",
+            "type": "character(1)"
+          },
+          {
+            "name": "workdict",
+            "type": "character varying(256)"
+          },
+          {
+            "name": "bakdict",
+            "type": "character varying(256)"
+          },
+          {
+            "name": "oradict",
+            "type": "character varying(256)"
+          },
+          {
+            "name": "actionclass",
+            "type": "character varying(256)"
+          },
+          {
+            "name": "fileregexp",
+            "type": "character varying(256)"
+          },
+          {
+            "name": "worktime",
+            "type": "character varying(30)"
+          },
+          {
+            "name": "remark",
+            "type": "character varying(60)"
+          },
+          {
+            "name": "reserved1",
+            "type": "character varying(30)"
+          },
+          {
+            "name": "reserved2",
+            "type": "character varying(60)"
+          },
+          {
+            "name": "reserved3",
+            "type": "character varying(120)"
+          },
+          {
+            "name": "err_jump",
+            "type": "character(3)"
+          }
+        ],
+        "primaryKey": [
+          "workflow_type",
+          "workflow_seq"
+        ]
+      },
+      "id_generator": {
+        "columns": [
+          {
+            "name": "seq_no",
+            "type": "character varying(50)"
+          },
+          {
+            "name": "seq_name",
+            "type": "character varying(200)"
+          },
+          {
+            "name": "next_number",
+            "type": "bigint"
+          },
+          {
+            "name": "min_value",
+            "type": "bigint"
+          },
+          {
+            "name": "max_value",
+            "type": "bigint"
+          },
+          {
+            "name": "cache_size",
+            "type": "integer"
+          },
+          {
+            "name": "cycle_use",
+            "type": "boolean"
+          },
+          {
+            "name": "upd_time",
+            "type": "timestamp without time zone"
+          },
+          {
+            "name": "ver_no",
+            "type": "bigint"
+          }
+        ],
+        "primaryKey": [
+          "seq_no"
+        ]
+      },
+      "monitorconfig": {
+        "columns": [
+          {
+            "name": "monitorname",
+            "type": "character varying(128)"
+          },
+          {
+            "name": "sql",
+            "type": "text"
+          },
+          {
+            "name": "createtime",
+            "type": "timestamp(0) without time zone"
+          },
+          {
+            "name": "executetime",
+            "type": "character varying"
+          },
+          {
+            "name": "reserve1",
+            "type": "character(32)"
+          },
+          {
+            "name": "reserve2",
+            "type": "character(32)"
+          }
+        ],
+        "primaryKey": [
+          "monitorname"
+        ]
+      },
+      "orgavailable": {
+        "columns": [
+          {
+            "name": "org_refno",
+            "type": "character varying(5)"
+          },
+          {
+            "name": "org_name",
+            "type": "character varying(480)"
+          },
+          {
+            "name": "org_engnm",
+            "type": "character varying(2000)"
+          },
+          {
+            "name": "org_lvl",
+            "type": "character varying(3)"
+          },
+          {
+            "name": "org_idr",
+            "type": "character varying(2)"
+          },
+          {
+            "name": "org_tp_code",
+            "type": "character varying(2)"
+          },
+          {
+            "name": "ovsea_org_ctgy_code",
+            "type": "character varying(1)"
+          },
+          {
+            "name": "ovsea_org_tg_grd_code",
+            "type": "character varying(1)"
+          },
+          {
+            "name": "prpfx",
+            "type": "character varying(2)"
+          },
+          {
+            "name": "pnbrn_org_refno",
+            "type": "character varying(5)"
+          },
+          {
+            "name": "org_sts",
+            "type": "character varying(1)"
+          },
+          {
+            "name": "dyst_idr",
+            "type": "character varying(1)"
+          },
+          {
+            "name": "org_bopr_dt",
+            "type": "character varying(128)"
+          }
+        ],
+        "primaryKey": [
+          "org_refno"
+        ]
+      },
+      "orgavailable_tmp": {
+        "columns": [
+          {
+            "name": "org_refno",
+            "type": "character varying(5)"
+          },
+          {
+            "name": "org_name",
+            "type": "character varying(480)"
+          },
+          {
+            "name": "org_engnm",
+            "type": "character varying(2000)"
+          },
+          {
+            "name": "org_lvl",
+            "type": "character varying(3)"
+          },
+          {
+            "name": "org_idr",
+            "type": "character varying(2)"
+          },
+          {
+            "name": "org_tp_code",
+            "type": "character varying(2)"
+          },
+          {
+            "name": "ovsea_org_ctgy_code",
+            "type": "character varying(1)"
+          },
+          {
+            "name": "ovsea_org_tg_grd_code",
+            "type": "character varying(1)"
+          },
+          {
+            "name": "prpfx",
+            "type": "character varying(2)"
+          },
+          {
+            "name": "pnbrn_org_refno",
+            "type": "character varying(5)"
+          },
+          {
+            "name": "org_sts",
+            "type": "character varying(1)"
+          },
+          {
+            "name": "dyst_idr",
+            "type": "character varying(1)"
+          },
+          {
+            "name": "org_bopr_dt",
+            "type": "character varying(128)"
+          }
+        ],
+        "primaryKey": []
+      },
+      "orgextrefno": {
+        "columns": [
+          {
+            "name": "org_refno",
+            "type": "character varying(5)"
+          },
+          {
+            "name": "bocgp_inst_no",
+            "type": "character varying(3)"
+          }
+        ],
+        "primaryKey": [
+          "org_refno"
+        ]
+      },
+      "orgextrefno_tmp": {
+        "columns": [
+          {
+            "name": "org_refno",
+            "type": "character varying(5)"
+          },
+          {
+            "name": "bocgp_inst_no",
+            "type": "character varying(3)"
+          }
+        ],
+        "primaryKey": [
+          "org_refno"
+        ]
+      },
+      "process_task_config": {
+        "columns": [
+          {
+            "name": "bank_code",
+            "type": "character varying(5)"
+          },
+          {
+            "name": "process_flag",
+            "type": "character varying(64)"
+          },
+          {
+            "name": "execute_start_time",
+            "type": "integer"
+          },
+          {
+            "name": "execute_end_time",
+            "type": "integer"
+          },
+          {
+            "name": "create_time",
+            "type": "timestamp(0) without time zone"
+          },
+          {
+            "name": "state",
+            "type": "character varying(3)"
+          }
+        ],
+        "primaryKey": [
+          "bank_code",
+          "process_flag"
+        ]
+      },
+      "schedule_execute_log": {
+        "columns": [
+          {
+            "name": "schedule_name",
+            "type": "character varying(64)"
+          },
+          {
+            "name": "execute_result",
+            "type": "character varying(64)"
+          },
+          {
+            "name": "execute_time",
+            "type": "bigint"
+          },
+          {
+            "name": "ip",
+            "type": "character varying(64)"
+          },
+          {
+            "name": "hostname",
+            "type": "character varying(32)"
+          },
+          {
+            "name": "exception_desc",
+            "type": "text"
+          }
+        ],
+        "primaryKey": [
+          "execute_time",
+          "schedule_name",
+          "hostname"
+        ]
+      },
+      "spring_session": {
+        "columns": [
+          {
+            "name": "primary_id",
+            "type": "character(36)"
+          },
+          {
+            "name": "session_id",
+            "type": "character(36)"
+          },
+          {
+            "name": "creation_time",
+            "type": "bigint"
+          },
+          {
+            "name": "last_access_time",
+            "type": "bigint"
+          },
+          {
+            "name": "max_inactive_interval",
+            "type": "integer"
+          },
+          {
+            "name": "expiry_time",
+            "type": "bigint"
+          },
+          {
+            "name": "principal_name",
+            "type": "character(100)"
+          }
+        ],
+        "primaryKey": [
+          "primary_id"
+        ]
+      },
+      "stroageconfig": {
+        "columns": [
+          {
+            "name": "service_name",
+            "type": "character varying(128)"
+          },
+          {
+            "name": "user_name",
+            "type": "character varying(512)"
+          },
+          {
+            "name": "password",
+            "type": "character varying(512)"
+          },
+          {
+            "name": "host",
+            "type": "character varying(2048)"
+          },
+          {
+            "name": "storage_type",
+            "type": "character varying(12)"
+          },
+          {
+            "name": "timeout",
+            "type": "numeric(5,0)"
+          },
+          {
+            "name": "is_get_file",
+            "type": "numeric(5,0)"
+          },
+          {
+            "name": "create_time",
+            "type": "timestamp(0) without time zone"
+          },
+          {
+            "name": "port",
+            "type": "numeric(5,0)"
+          },
+          {
+            "name": "root_directory",
+            "type": "character varying(128)"
+          },
+          {
+            "name": "data_connect_mode",
+            "type": "character(1)"
+          },
+          {
+            "name": "send_way",
+            "type": "numeric(2,0)"
+          }
+        ],
+        "primaryKey": [
+          "service_name",
+          "storage_type"
+        ]
+      },
+      "spring_session_attributes": {
+        "columns": [
+          {
+            "name": "session_primary_id",
+            "type": "character(36)"
+          },
+          {
+            "name": "attribute_name",
+            "type": "character(200)"
+          },
+          {
+            "name": "attribute_bytes",
+            "type": "bytea"
+          }
+        ],
+        "primaryKey": []
+      },
+      "swiftftpfileinfo": {
+        "columns": [
+          {
+            "name": "file_name",
+            "type": "character varying(512)"
+          },
+          {
+            "name": "file_trfrm_name",
+            "type": "character varying(512)"
+          },
+          {
+            "name": "file_trfrm_path",
+            "type": "character varying(512)"
+          },
+          {
+            "name": "file_trfrm_wait_path",
+            "type": "character varying(512)"
+          },
+          {
+            "name": "file_trfrm_err_name",
+            "type": "character varying(512)"
+          },
+          {
+            "name": "file_trfrm_err_path",
+            "type": "character varying(512)"
+          },
+          {
+            "name": "file_rslt_name",
+            "type": "character varying(512)"
+          },
+          {
+            "name": "file_rslt_alias",
+            "type": "character varying(512)"
+          },
+          {
+            "name": "file_rslt_err_name",
+            "type": "character varying(512)"
+          },
+          {
+            "name": "file_rslt_path",
+            "type": "character varying(512)"
+          },
+          {
+            "name": "file_rslt_back_path",
+            "type": "character varying(512)"
+          },
+          {
+            "name": "file_rslt_front_path",
+            "type": "character varying(512)"
+          },
+          {
+            "name": "op_type",
+            "type": "character varying(5)"
+          },
+          {
+            "name": "file_type",
+            "type": "character varying(5)"
+          },
+          {
+            "name": "op_status",
+            "type": "character varying(5)"
+          },
+          {
+            "name": "chg_status",
+            "type": "character varying(5)"
+          },
+          {
+            "name": "rslt_err_status",
+            "type": "character varying(5)"
+          },
+          {
+            "name": "file_path",
+            "type": "character varying(512)"
+          },
+          {
+            "name": "teller_id",
+            "type": "character varying(20)"
+          },
+          {
+            "name": "termin_id",
+            "type": "character varying(20)"
+          },
+          {
+            "name": "system_flag",
+            "type": "character varying(20)"
+          },
+          {
+            "name": "create_date",
+            "type": "timestamp without time zone"
+          },
+          {
+            "name": "transform_date",
+            "type": "timestamp without time zone"
+          },
+          {
+            "name": "result_date",
+            "type": "timestamp without time zone"
+          }
+        ],
+        "primaryKey": [
+          "file_name"
+        ]
+      },
+      "transferfilerecord": {
+        "columns": [
+          {
+            "name": "file_name",
+            "type": "character varying(512)"
+          },
+          {
+            "name": "bankcode",
+            "type": "character(3)"
+          },
+          {
+            "name": "apsysid",
+            "type": "character(2)"
+          },
+          {
+            "name": "opflag",
+            "type": "character(1)"
+          },
+          {
+            "name": "current_nas",
+            "type": "character varying(512)"
+          },
+          {
+            "name": "status",
+            "type": "numeric(11,0)"
+          },
+          {
+            "name": "create_time",
+            "type": "timestamp(0) without time zone"
+          },
+          {
+            "name": "filetype",
+            "type": "character varying(8)"
+          },
+          {
+            "name": "send_type",
+            "type": "character varying(12)"
+          },
+          {
+            "name": "transfer_type",
+            "type": "character varying(64)"
+          }
+        ],
+        "primaryKey": [
+          "file_name",
+          "send_type",
+          "transfer_type"
+        ]
+      },
+      "wttmenugroup": {
+        "columns": [
+          {
+            "name": "groupid",
+            "type": "numeric(2,0)"
+          },
+          {
+            "name": "entry",
+            "type": "character varying(45)"
+          },
+          {
+            "name": "description",
+            "type": "character varying(120)"
+          }
+        ],
+        "primaryKey": [
+          "groupid"
+        ]
+      },
+      "wttfileregexp": {
+        "columns": [
+          {
+            "name": "apsysid",
+            "type": "character(2)"
+          },
+          {
+            "name": "filetype",
+            "type": "character varying(8)"
+          },
+          {
+            "name": "fileregexp",
+            "type": "character varying(128)"
+          },
+          {
+            "name": "opermode",
+            "type": "character(1)"
+          },
+          {
+            "name": "ftpmode",
+            "type": "character(1)"
+          },
+          {
+            "name": "script",
+            "type": "character varying(128)"
+          },
+          {
+            "name": "srcsuffix",
+            "type": "character varying(10)"
+          },
+          {
+            "name": "destsuffix",
+            "type": "character varying(20)"
+          },
+          {
+            "name": "brchchkflag",
+            "type": "character(1)"
+          },
+          {
+            "name": "brchoffset",
+            "type": "numeric"
+          },
+          {
+            "name": "bankoffset",
+            "type": "numeric"
+          },
+          {
+            "name": "namerule",
+            "type": "character varying(300)"
+          },
+          {
+            "name": "isforauto",
+            "type": "character(1)"
+          },
+          {
+            "name": "dateform",
+            "type": "character varying(50)"
+          },
+          {
+            "name": "reserved1",
+            "type": "character varying(100)"
+          },
+          {
+            "name": "reserved2",
+            "type": "character varying(100)"
+          }
+        ],
+        "primaryKey": [
+          "apsysid",
+          "filetype"
+        ]
+      },
+      "wttrole": {
+        "columns": [
+          {
+            "name": "roleid",
+            "type": "character(6)"
+          },
+          {
+            "name": "upperrole",
+            "type": "character(6)"
+          },
+          {
+            "name": "rolename",
+            "type": "character varying(30)"
+          }
+        ],
+        "primaryKey": [
+          "roleid"
+        ]
+      },
+      "wttrole_bak": {
+        "columns": [
+          {
+            "name": "roleid",
+            "type": "character(6)"
+          },
+          {
+            "name": "upperrole",
+            "type": "character(6)"
+          },
+          {
+            "name": "rolename",
+            "type": "character varying(30)"
+          }
+        ],
+        "primaryKey": [
+          "roleid"
+        ]
+      },
+      "wttuser": {
+        "columns": [
+          {
+            "name": "bankcode",
+            "type": "character(3)"
+          },
+          {
+            "name": "branchcode",
+            "type": "character(5)"
+          },
+          {
+            "name": "depid",
+            "type": "character(2)"
+          },
+          {
+            "name": "sequenceno",
+            "type": "character(2)"
+          },
+          {
+            "name": "roleid",
+            "type": "character(6)"
+          },
+          {
+            "name": "passwd",
+            "type": "character varying(100)"
+          },
+          {
+            "name": "username",
+            "type": "character varying(100)"
+          },
+          {
+            "name": "email",
+            "type": "character varying(100)"
+          },
+          {
+            "name": "telephone",
+            "type": "character varying(50)"
+          },
+          {
+            "name": "mobile",
+            "type": "character varying(50)"
+          },
+          {
+            "name": "status",
+            "type": "character(1)"
+          },
+          {
+            "name": "errtimes",
+            "type": "numeric"
+          },
+          {
+            "name": "sessionid",
+            "type": "character varying(35)"
+          },
+          {
+            "name": "pwdchged",
+            "type": "character(1)"
+          },
+          {
+            "name": "psdate",
+            "type": "character varying(8)"
+          },
+          {
+            "name": "showversion",
+            "type": "character(1)"
+          },
+          {
+            "name": "ehrid",
+            "type": "character(7)"
+          }
+        ],
+        "primaryKey": [
+          "bankcode",
+          "branchcode",
+          "depid",
+          "sequenceno"
+        ]
+      },
+      "wttuser_bak": {
+        "columns": [
+          {
+            "name": "bankcode",
+            "type": "character(3)"
+          },
+          {
+            "name": "branchcode",
+            "type": "character(5)"
+          },
+          {
+            "name": "depid",
+            "type": "character(2)"
+          },
+          {
+            "name": "sequenceno",
+            "type": "character(2)"
+          },
+          {
+            "name": "roleid",
+            "type": "character(6)"
+          },
+          {
+            "name": "passwd",
+            "type": "character varying(100)"
+          },
+          {
+            "name": "username",
+            "type": "character varying(100)"
+          },
+          {
+            "name": "email",
+            "type": "character varying(100)"
+          },
+          {
+            "name": "telephone",
+            "type": "character varying(50)"
+          },
+          {
+            "name": "mobile",
+            "type": "character varying(50)"
+          },
+          {
+            "name": "status",
+            "type": "character(1)"
+          },
+          {
+            "name": "errtimes",
+            "type": "numeric"
+          },
+          {
+            "name": "sessionid",
+            "type": "character varying(35)"
+          },
+          {
+            "name": "pwdchged",
+            "type": "character(1)"
+          },
+          {
+            "name": "psdate",
+            "type": "character varying(8)"
+          },
+          {
+            "name": "showversion",
+            "type": "character(1)"
+          },
+          {
+            "name": "ehrid",
+            "type": "character(7)"
+          }
+        ],
+        "primaryKey": [
+          "bankcode",
+          "branchcode",
+          "depid",
+          "sequenceno"
+        ]
+      },
+      "wttuseroperec": {
+        "columns": [
+          {
+            "name": "recordsn",
+            "type": "numeric(12,0)"
+          },
+          {
+            "name": "opertime",
+            "type": "timestamp(0) without time zone"
+          },
+          {
+            "name": "sequenceno",
+            "type": "character(2)"
+          },
+          {
+            "name": "branchcode",
+            "type": "character(5)"
+          },
+          {
+            "name": "depid",
+            "type": "character(2)"
+          },
+          {
+            "name": "bankcode",
+            "type": "character(3)"
+          },
+          {
+            "name": "menuid",
+            "type": "character(4)"
+          },
+          {
+            "name": "taskid",
+            "type": "character varying(20)"
+          },
+          {
+            "name": "paramlist",
+            "type": "character varying(4000)"
+          },
+          {
+            "name": "remoteaddr",
+            "type": "character varying(30)"
+          },
+          {
+            "name": "resultflag",
+            "type": "character(10)"
+          },
+          {
+            "name": "ehrid",
+            "type": "character(7)"
+          }
+        ],
+        "primaryKey": [
+          "recordsn"
+        ]
+      },
+      "wttuseroperechis": {
+        "columns": [
+          {
+            "name": "recordsn",
+            "type": "character(12)"
+          },
+          {
+            "name": "opertime",
+            "type": "timestamp(0) without time zone"
+          },
+          {
+            "name": "sequenceno",
+            "type": "character(2)"
+          },
+          {
+            "name": "branchcode",
+            "type": "character(5)"
+          },
+          {
+            "name": "depid",
+            "type": "character(2)"
+          },
+          {
+            "name": "bankcode",
+            "type": "character(3)"
+          },
+          {
+            "name": "menuid",
+            "type": "character(4)"
+          },
+          {
+            "name": "taskid",
+            "type": "character varying(20)"
+          },
+          {
+            "name": "paramlist",
+            "type": "character varying(4000)"
+          },
+          {
+            "name": "remoteaddr",
+            "type": "character varying(30)"
+          },
+          {
+            "name": "resultflag",
+            "type": "character(10)"
+          },
+          {
+            "name": "ehrid",
+            "type": "character(7)"
+          }
+        ],
+        "primaryKey": []
+      }
+    }
+  },
+  "FILEGD": {
+    "schema": "filegd",
+    "sourceSha256": "30c298e192e0c34790e335fdd24adf066468ccedd7eef559f826e122eebc043e",
+    "tables": {
+      "bpsfg_bak_clean_file": {
+        "columns": [
+          {
+            "name": "bak_date",
+            "type": "character varying(8)"
+          },
+          {
+            "name": "is_put_nbu",
+            "type": "character varying(1)"
+          },
+          {
+            "name": "is_clean",
+            "type": "character varying(1)"
+          },
+          {
+            "name": "remark",
+            "type": "character varying(10000)"
+          }
+        ],
+        "primaryKey": [
+          "bak_date"
+        ]
+      },
+      "bpsfg_bocso_ftp_config": {
+        "columns": [
+          {
+            "name": "bank_code",
+            "type": "character varying(3)"
+          },
+          {
+            "name": "ip",
+            "type": "character varying(32)"
+          },
+          {
+            "name": "port",
+            "type": "integer"
+          },
+          {
+            "name": "user_name",
+            "type": "character varying(60)"
+          },
+          {
+            "name": "user_pwd",
+            "type": "text"
+          },
+          {
+            "name": "file_put_path",
+            "type": "character varying(300)"
+          },
+          {
+            "name": "file_get_path",
+            "type": "character varying(300)"
+          },
+          {
+            "name": "del_flag",
+            "type": "character varying(1)"
+          }
+        ],
+        "primaryKey": [
+          "bank_code"
+        ]
+      },
+      "bpsfg_dest_sys_def": {
+        "columns": [
+          {
+            "name": "sys_id",
+            "type": "character varying(2)"
+          },
+          {
+            "name": "sys_name",
+            "type": "character varying(100)"
+          },
+          {
+            "name": "create_time",
+            "type": "timestamp(0) without time zone"
+          },
+          {
+            "name": "del_flag",
+            "type": "numeric(1,0)"
+          },
+          {
+            "name": "del_time",
+            "type": "timestamp(0) without time zone"
+          },
+          {
+            "name": "memo",
+            "type": "character varying(500)"
+          }
+        ],
+        "primaryKey": [
+          "sys_id"
+        ]
+      },
+      "bpsfg_ipso_ftp_config": {
+        "columns": [
+          {
+            "name": "sys_id",
+            "type": "character varying(2)"
+          },
+          {
+            "name": "ip",
+            "type": "character varying(32)"
+          },
+          {
+            "name": "port",
+            "type": "integer"
+          },
+          {
+            "name": "user_name",
+            "type": "character varying(60)"
+          },
+          {
+            "name": "user_pwd",
+            "type": "text"
+          },
+          {
+            "name": "file_put_path",
+            "type": "character varying(300)"
+          },
+          {
+            "name": "file_get_path",
+            "type": "character varying(300)"
+          },
+          {
+            "name": "del_flag",
+            "type": "character varying(1)"
+          }
+        ],
+        "primaryKey": [
+          "sys_id"
+        ]
+      },
+      "bpsfg_ipso_ftp_get_log": {
+        "columns": [
+          {
+            "name": "file_get_time",
+            "type": "timestamp(0) without time zone"
+          },
+          {
+            "name": "file_name",
+            "type": "character varying(60)"
+          },
+          {
+            "name": "ifc_sys_id",
+            "type": "character varying(3)"
+          },
+          {
+            "name": "bank_code",
+            "type": "character varying(3)"
+          },
+          {
+            "name": "sys_id",
+            "type": "character varying(2)"
+          },
+          {
+            "name": "text_type",
+            "type": "character varying(4)"
+          },
+          {
+            "name": "status",
+            "type": "numeric(1,0)"
+          },
+          {
+            "name": "err_info",
+            "type": "character varying(1000)"
+          }
+        ],
+        "primaryKey": []
+      },
+      "bpsfg_local_ftp_config": {
+        "columns": [
+          {
+            "name": "id",
+            "type": "character varying(3)"
+          },
+          {
+            "name": "ip",
+            "type": "character varying(64)"
+          },
+          {
+            "name": "port",
+            "type": "character varying(10)"
+          },
+          {
+            "name": "user_name",
+            "type": "character varying(60)"
+          },
+          {
+            "name": "user_pwd",
+            "type": "text"
+          },
+          {
+            "name": "del_flag",
+            "type": "character varying(1)"
+          }
+        ],
+        "primaryKey": [
+          "id"
+        ]
+      },
+      "bpsfg_nbu_ftp_config": {
+        "columns": [
+          {
+            "name": "ip",
+            "type": "character varying(32)"
+          },
+          {
+            "name": "port",
+            "type": "integer"
+          },
+          {
+            "name": "user_name",
+            "type": "character varying(60)"
+          },
+          {
+            "name": "user_pwd",
+            "type": "text"
+          },
+          {
+            "name": "file_put_path",
+            "type": "character varying(200)"
+          },
+          {
+            "name": "del_flag",
+            "type": "character varying(1)"
+          }
+        ],
+        "primaryKey": []
+      },
+      "bpsfg_parameter": {
+        "columns": [
+          {
+            "name": "para_type",
+            "type": "character varying(60)"
+          },
+          {
+            "name": "para_type_name",
+            "type": "character varying(200)"
+          },
+          {
+            "name": "para_value",
+            "type": "character varying(200)"
+          },
+          {
+            "name": "para_name",
+            "type": "character varying(200)"
+          },
+          {
+            "name": "para_sort",
+            "type": "numeric(11,0)"
+          },
+          {
+            "name": "del_flag",
+            "type": "numeric(1,0)"
+          },
+          {
+            "name": "create_time",
+            "type": "timestamp(0) without time zone"
+          }
+        ],
+        "primaryKey": [
+          "para_type",
+          "para_value"
+        ]
+      },
+      "bpsfg_src_file_def": {
+        "columns": [
+          {
+            "name": "bank_code",
+            "type": "character varying(3)"
+          },
+          {
+            "name": "sys_id",
+            "type": "character varying(2)"
+          },
+          {
+            "name": "text_type",
+            "type": "character varying(4)"
+          },
+          {
+            "name": "create_time",
+            "type": "timestamp(0) without time zone"
+          },
+          {
+            "name": "del_flag",
+            "type": "numeric(1,0)"
+          },
+          {
+            "name": "del_time",
+            "type": "timestamp(0) without time zone"
+          },
+          {
+            "name": "batch_no",
+            "type": "character varying(100)"
+          },
+          {
+            "name": "mission_no",
+            "type": "character varying(100)"
+          },
+          {
+            "name": "if_return",
+            "type": "character varying(1)"
+          },
+          {
+            "name": "memo",
+            "type": "character varying(500)"
+          }
+        ],
+        "primaryKey": [
+          "bank_code",
+          "sys_id",
+          "text_type"
+        ]
+      },
+      "bpsfg_task": {
+        "columns": [
+          {
+            "name": "file_scan_time",
+            "type": "timestamp(0) without time zone"
+          },
+          {
+            "name": "file_name",
+            "type": "character varying(40)"
+          },
+          {
+            "name": "directory_sys_id",
+            "type": "character varying(2)"
+          },
+          {
+            "name": "bank_code",
+            "type": "character varying(3)"
+          },
+          {
+            "name": "sys_id",
+            "type": "character varying(2)"
+          },
+          {
+            "name": "text_type",
+            "type": "character varying(4)"
+          },
+          {
+            "name": "status",
+            "type": "numeric(1,0)"
+          },
+          {
+            "name": "flow_code",
+            "type": "character varying(3)"
+          },
+          {
+            "name": "scan_idc_no",
+            "type": "character varying(1)"
+          },
+          {
+            "name": "scan_ip",
+            "type": "character varying(15)"
+          },
+          {
+            "name": "backup_file_path",
+            "type": "character varying(700)"
+          },
+          {
+            "name": "backup_file_name",
+            "type": "character varying(300)"
+          },
+          {
+            "name": "crosss_idc_sync_status",
+            "type": "numeric(1,0)"
+          },
+          {
+            "name": "process_idc_no",
+            "type": "character varying(1)"
+          },
+          {
+            "name": "process_ip",
+            "type": "character varying(15)"
+          },
+          {
+            "name": "process_start_time",
+            "type": "timestamp(0) without time zone"
+          },
+          {
+            "name": "process_end_time",
+            "type": "timestamp(0) without time zone"
+          },
+          {
+            "name": "process_desc",
+            "type": "character varying(3000)"
+          },
+          {
+            "name": "process_error_code",
+            "type": "character varying(10)"
+          },
+          {
+            "name": "process_error_num",
+            "type": "numeric(5,0)"
+          }
+        ],
+        "primaryKey": [
+          "file_scan_time",
+          "file_name"
+        ]
+      },
+      "bpsfg_task_hist": {
+        "columns": [
+          {
+            "name": "file_scan_time",
+            "type": "timestamp(0) without time zone"
+          },
+          {
+            "name": "file_name",
+            "type": "character varying(40)"
+          },
+          {
+            "name": "directory_sys_id",
+            "type": "character varying(2)"
+          },
+          {
+            "name": "bank_code",
+            "type": "character varying(3)"
+          },
+          {
+            "name": "sys_id",
+            "type": "character varying(2)"
+          },
+          {
+            "name": "text_type",
+            "type": "character varying(4)"
+          },
+          {
+            "name": "status",
+            "type": "numeric(1,0)"
+          },
+          {
+            "name": "flow_code",
+            "type": "character varying(3)"
+          },
+          {
+            "name": "scan_idc_no",
+            "type": "character varying(1)"
+          },
+          {
+            "name": "scan_ip",
+            "type": "character varying(15)"
+          },
+          {
+            "name": "backup_file_path",
+            "type": "character varying(700)"
+          },
+          {
+            "name": "backup_file_name",
+            "type": "character varying(300)"
+          },
+          {
+            "name": "crosss_idc_sync_status",
+            "type": "numeric(1,0)"
+          },
+          {
+            "name": "process_idc_no",
+            "type": "character varying(1)"
+          },
+          {
+            "name": "process_ip",
+            "type": "character varying(15)"
+          },
+          {
+            "name": "process_start_time",
+            "type": "timestamp(0) without time zone"
+          },
+          {
+            "name": "process_end_time",
+            "type": "timestamp(0) without time zone"
+          },
+          {
+            "name": "process_desc",
+            "type": "character varying(3000)"
+          },
+          {
+            "name": "process_error_code",
+            "type": "character varying(10)"
+          },
+          {
+            "name": "process_error_num",
+            "type": "numeric(1,0)"
+          }
+        ],
+        "primaryKey": [
+          "file_scan_time",
+          "file_name"
+        ]
+      },
+      "bpsfg_task_lock": {
+        "columns": [
+          {
+            "name": "file_update_time",
+            "type": "timestamp(0) without time zone"
+          },
+          {
+            "name": "file_name",
+            "type": "character varying(255)"
+          },
+          {
+            "name": "scan_idc_no",
+            "type": "character varying(1)"
+          },
+          {
+            "name": "scan_ip",
+            "type": "character varying(15)"
+          }
+        ],
+        "primaryKey": [
+          "file_update_time",
+          "file_name"
+        ]
+      }
+    }
+  },
+  "FILEGO": {
+    "schema": "filego",
+    "sourceSha256": "d4309bac2a1aa3f4679ed8737a30c50ba2d95fd20d2ad62d7617c5432b97ed04",
+    "tables": {
+      "bpsfg_bak_clean_file": {
+        "columns": [
+          {
+            "name": "bak_date",
+            "type": "character varying(8)"
+          },
+          {
+            "name": "is_put_nbu",
+            "type": "character varying(1)"
+          },
+          {
+            "name": "is_clean",
+            "type": "character varying(1)"
+          },
+          {
+            "name": "remark",
+            "type": "character varying(10000)"
+          }
+        ],
+        "primaryKey": [
+          "bak_date"
+        ]
+      },
+      "bpsfg_bocso_ftp_config": {
+        "columns": [
+          {
+            "name": "bank_code",
+            "type": "character varying(3)"
+          },
+          {
+            "name": "ip",
+            "type": "character varying(2048)"
+          },
+          {
+            "name": "port",
+            "type": "integer"
+          },
+          {
+            "name": "user_name",
+            "type": "character varying(60)"
+          },
+          {
+            "name": "user_pwd",
+            "type": "text"
+          },
+          {
+            "name": "file_put_path",
+            "type": "character varying(300)"
+          },
+          {
+            "name": "file_get_path",
+            "type": "character varying(300)"
+          },
+          {
+            "name": "del_flag",
+            "type": "character varying(1)"
+          },
+          {
+            "name": "send_way",
+            "type": "character(12)"
+          },
+          {
+            "name": "data_connect_mode",
+            "type": "character(1)"
+          }
+        ],
+        "primaryKey": [
+          "bank_code"
+        ]
+      },
+      "bpsfg_dest_sys_def": {
+        "columns": [
+          {
+            "name": "sys_id",
+            "type": "character varying(2)"
+          },
+          {
+            "name": "sys_name",
+            "type": "character varying(100)"
+          },
+          {
+            "name": "create_time",
+            "type": "timestamp(0) without time zone"
+          },
+          {
+            "name": "del_flag",
+            "type": "numeric(1,0)"
+          },
+          {
+            "name": "del_time",
+            "type": "timestamp(0) without time zone"
+          },
+          {
+            "name": "memo",
+            "type": "character varying(500)"
+          }
+        ],
+        "primaryKey": [
+          "sys_id"
+        ]
+      },
+      "bpsfg_ipso_ftp_config": {
+        "columns": [
+          {
+            "name": "sys_id",
+            "type": "character varying(2)"
+          },
+          {
+            "name": "ip",
+            "type": "character varying(2048)"
+          },
+          {
+            "name": "port",
+            "type": "integer"
+          },
+          {
+            "name": "user_name",
+            "type": "character varying(60)"
+          },
+          {
+            "name": "user_pwd",
+            "type": "text"
+          },
+          {
+            "name": "file_put_path",
+            "type": "character varying(300)"
+          },
+          {
+            "name": "file_get_path",
+            "type": "character varying(300)"
+          },
+          {
+            "name": "del_flag",
+            "type": "character varying(1)"
+          },
+          {
+            "name": "send_way",
+            "type": "character(12)"
+          },
+          {
+            "name": "data_connect_mode",
+            "type": "character(1)"
+          }
+        ],
+        "primaryKey": [
+          "sys_id"
+        ]
+      },
+      "bpsfg_ipso_ftp_get_log": {
+        "columns": [
+          {
+            "name": "file_get_time",
+            "type": "timestamp(0) without time zone"
+          },
+          {
+            "name": "file_name",
+            "type": "character varying(60)"
+          },
+          {
+            "name": "ifc_sys_id",
+            "type": "character varying(3)"
+          },
+          {
+            "name": "bank_code",
+            "type": "character varying(3)"
+          },
+          {
+            "name": "sys_id",
+            "type": "character varying(2)"
+          },
+          {
+            "name": "text_type",
+            "type": "character varying(4)"
+          },
+          {
+            "name": "status",
+            "type": "numeric(1,0)"
+          },
+          {
+            "name": "err_info",
+            "type": "character varying(1000)"
+          }
+        ],
+        "primaryKey": []
+      },
+      "bpsfg_local_ftp_config": {
+        "columns": [
+          {
+            "name": "id",
+            "type": "character varying(3)"
+          },
+          {
+            "name": "ip",
+            "type": "character varying(253)"
+          },
+          {
+            "name": "port",
+            "type": "character varying(10)"
+          },
+          {
+            "name": "user_name",
+            "type": "character varying(60)"
+          },
+          {
+            "name": "user_pwd",
+            "type": "text"
+          },
+          {
+            "name": "del_flag",
+            "type": "character varying(1)"
+          },
+          {
+            "name": "send_way",
+            "type": "character(12)"
+          },
+          {
+            "name": "data_connect_mode",
+            "type": "character(1)"
+          }
+        ],
+        "primaryKey": [
+          "id"
+        ]
+      },
+      "bpsfg_nbu_ftp_config": {
+        "columns": [
+          {
+            "name": "ip",
+            "type": "character varying(253)"
+          },
+          {
+            "name": "port",
+            "type": "integer"
+          },
+          {
+            "name": "user_name",
+            "type": "character varying(60)"
+          },
+          {
+            "name": "user_pwd",
+            "type": "text"
+          },
+          {
+            "name": "file_put_path",
+            "type": "character varying(200)"
+          },
+          {
+            "name": "del_flag",
+            "type": "character varying(1)"
+          }
+        ],
+        "primaryKey": []
+      },
+      "bpsfg_parameter": {
+        "columns": [
+          {
+            "name": "para_type",
+            "type": "character varying(60)"
+          },
+          {
+            "name": "para_type_name",
+            "type": "character varying(200)"
+          },
+          {
+            "name": "para_value",
+            "type": "character varying(200)"
+          },
+          {
+            "name": "para_name",
+            "type": "character varying(200)"
+          },
+          {
+            "name": "para_sort",
+            "type": "numeric(11,0)"
+          },
+          {
+            "name": "del_flag",
+            "type": "numeric(1,0)"
+          },
+          {
+            "name": "create_time",
+            "type": "timestamp(0) without time zone"
+          }
+        ],
+        "primaryKey": [
+          "para_type",
+          "para_value"
+        ]
+      },
+      "bpsfg_src_file_def": {
+        "columns": [
+          {
+            "name": "sys_id",
+            "type": "character varying(2)"
+          },
+          {
+            "name": "text_type",
+            "type": "character varying(4)"
+          },
+          {
+            "name": "create_time",
+            "type": "timestamp(0) without time zone"
+          },
+          {
+            "name": "del_flag",
+            "type": "numeric(1,0)"
+          },
+          {
+            "name": "del_time",
+            "type": "timestamp(0) without time zone"
+          },
+          {
+            "name": "batch_no",
+            "type": "character varying(100)"
+          },
+          {
+            "name": "mission_no",
+            "type": "character varying(100)"
+          },
+          {
+            "name": "if_return",
+            "type": "character varying(1)"
+          },
+          {
+            "name": "memo",
+            "type": "character varying(500)"
+          }
+        ],
+        "primaryKey": [
+          "sys_id",
+          "text_type"
+        ]
+      },
+      "bpsfg_task": {
+        "columns": [
+          {
+            "name": "file_scan_time",
+            "type": "timestamp(0) without time zone"
+          },
+          {
+            "name": "file_name",
+            "type": "character varying(40)"
+          },
+          {
+            "name": "directory_sys_id",
+            "type": "character varying(2)"
+          },
+          {
+            "name": "bank_code",
+            "type": "character varying(3)"
+          },
+          {
+            "name": "sys_id",
+            "type": "character varying(2)"
+          },
+          {
+            "name": "text_type",
+            "type": "character varying(4)"
+          },
+          {
+            "name": "status",
+            "type": "numeric(1,0)"
+          },
+          {
+            "name": "flow_code",
+            "type": "character varying(3)"
+          },
+          {
+            "name": "scan_idc_no",
+            "type": "character varying(1)"
+          },
+          {
+            "name": "scan_ip",
+            "type": "character varying(15)"
+          },
+          {
+            "name": "backup_file_path",
+            "type": "character varying(700)"
+          },
+          {
+            "name": "backup_file_name",
+            "type": "character varying(300)"
+          },
+          {
+            "name": "crosss_idc_sync_status",
+            "type": "numeric(1,0)"
+          },
+          {
+            "name": "process_idc_no",
+            "type": "character varying(1)"
+          },
+          {
+            "name": "process_ip",
+            "type": "character varying(15)"
+          },
+          {
+            "name": "process_start_time",
+            "type": "timestamp(0) without time zone"
+          },
+          {
+            "name": "process_end_time",
+            "type": "timestamp(0) without time zone"
+          },
+          {
+            "name": "process_desc",
+            "type": "character varying(3000)"
+          },
+          {
+            "name": "process_error_code",
+            "type": "character varying(10)"
+          },
+          {
+            "name": "process_error_num",
+            "type": "numeric(5,0)"
+          },
+          {
+            "name": "dest_sys_id",
+            "type": "character varying(2)"
+          },
+          {
+            "name": "dest_sys_ip",
+            "type": "character varying(253)"
+          }
+        ],
+        "primaryKey": [
+          "file_scan_time",
+          "file_name"
+        ]
+      },
+      "bpsfg_task_hist": {
+        "columns": [
+          {
+            "name": "file_scan_time",
+            "type": "timestamp(0) without time zone"
+          },
+          {
+            "name": "file_name",
+            "type": "character varying(40)"
+          },
+          {
+            "name": "directory_sys_id",
+            "type": "character varying(2)"
+          },
+          {
+            "name": "bank_code",
+            "type": "character varying(3)"
+          },
+          {
+            "name": "sys_id",
+            "type": "character varying(2)"
+          },
+          {
+            "name": "text_type",
+            "type": "character varying(4)"
+          },
+          {
+            "name": "status",
+            "type": "numeric(1,0)"
+          },
+          {
+            "name": "flow_code",
+            "type": "character varying(3)"
+          },
+          {
+            "name": "scan_idc_no",
+            "type": "character varying(1)"
+          },
+          {
+            "name": "scan_ip",
+            "type": "character varying(15)"
+          },
+          {
+            "name": "backup_file_path",
+            "type": "character varying(700)"
+          },
+          {
+            "name": "backup_file_name",
+            "type": "character varying(300)"
+          },
+          {
+            "name": "crosss_idc_sync_status",
+            "type": "numeric(1,0)"
+          },
+          {
+            "name": "process_idc_no",
+            "type": "character varying(1)"
+          },
+          {
+            "name": "process_ip",
+            "type": "character varying(15)"
+          },
+          {
+            "name": "process_start_time",
+            "type": "timestamp(0) without time zone"
+          },
+          {
+            "name": "process_end_time",
+            "type": "timestamp(0) without time zone"
+          },
+          {
+            "name": "process_desc",
+            "type": "character varying(3000)"
+          },
+          {
+            "name": "process_error_code",
+            "type": "character varying(10)"
+          },
+          {
+            "name": "process_error_num",
+            "type": "numeric(1,0)"
+          },
+          {
+            "name": "dest_sys_id",
+            "type": "character varying(2)"
+          },
+          {
+            "name": "dest_sys_ip",
+            "type": "character varying(253)"
+          }
+        ],
+        "primaryKey": [
+          "file_scan_time",
+          "file_name"
+        ]
+      },
+      "bpsfg_task_lock": {
+        "columns": [
+          {
+            "name": "file_update_time",
+            "type": "timestamp(0) without time zone"
+          },
+          {
+            "name": "file_name",
+            "type": "character varying(255)"
+          },
+          {
+            "name": "scan_idc_no",
+            "type": "character varying(1)"
+          },
+          {
+            "name": "scan_ip",
+            "type": "character varying(15)"
+          }
+        ],
+        "primaryKey": [
+          "file_update_time",
+          "file_name"
+        ]
+      }
+    }
+  }
+}

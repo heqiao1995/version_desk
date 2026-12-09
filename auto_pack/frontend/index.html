@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#172c4b">
+  <title>版本工作站 · VersionDesk</title>
+  <link rel="stylesheet" href="/styles.css?v=@frontend.asset.version@">
+  <script type="module" src="/app.js?v=@frontend.asset.version@"></script>
+</head>
+<body>
+  <aside class="sidebar" aria-label="主导航">
+    <a class="brand" href="#/pack" aria-label="VersionDesk 首页"><span class="brand-mark" aria-hidden="true">V<span>↗</span></span><span>VERSIONDESK<small>版本工作站</small></span></a>
+    
+    <div class="nav-label">版本交付</div>
+    <a class="nav-item active" data-workstation-nav href="#/pack" aria-current="page">版本打包<span class="nav-dot"></span></a>
+    <a class="nav-item" data-workstation-nav href="#/versions">版本发布清单</a>
+    <a class="nav-item" data-workstation-nav href="#/merge">版本合并</a>
+    <div class="nav-label">生产台账</div>
+    <a class="nav-item" data-workstation-nav href="#/tasks">生产任务</a>
+    <a class="nav-item" data-workstation-nav href="#/interfaces">接口汇总</a>
+    <div class="nav-label">系统配置</div>
+    <a class="nav-item" data-workstation-nav href="#/settings">文档路径</a>
+    <div class="sidebar-bottom"><span class="product-symbol">T</span><div>T-BPS<small>产品版本管理</small></div><span class="local-tag">本地</span></div>
+  </aside>
+  <div class="workspace">
+    <header class="topbar"><div class="breadcrumb">版本工作站 <span>/</span> <strong id="workspace-title">版本打包</strong></div><span class="connection" id="connection"><i></i>正在连接服务</span></header>
+    <nav class="ws-mobile-nav" aria-label="工作站功能"><a data-workstation-nav href="#/pack">版本打包</a><a data-workstation-nav href="#/versions">版本发布清单</a><a data-workstation-nav href="#/merge">版本合并</a><a data-workstation-nav href="#/tasks">生产任务</a><a data-workstation-nav href="#/interfaces">接口汇总</a><a data-workstation-nav href="#/settings">文档路径</a></nav>
+    <main>
+      <p id="workstation-notice" class="ws-notice" hidden role="status"></p>
+      <section id="pack-workspace">
+      <div class="page-heading"><div><h1>版本打包</h1></div><span class="heading-label"><span></span>T-BPS 产品</span></div>
+      <form id="pack-form" novalidate>
+        <div class="layout">
+          <fieldset id="form-fields" class="form-fields">
+            <legend class="sr-only">版本打包信息</legend>
+            <section class="card information-card" aria-labelledby="information-title">
+              <div class="section-heading"><span class="step-number">01</span><div><h2 id="information-title">版本信息 <span class="optional required-tag">必选</span></h2></div></div>
+              <div class="field"><div class="label-line"><label for="version">版本号 <span class="required">*</span></label><button class="text-button" type="button" id="fill-example">填入示例</button></div><input id="version" name="version" type="text" placeholder="如 T-BPS_V02.0D_B30.1" required autocomplete="off" spellcheck="false" aria-describedby="version-error"><p id="version-error" class="field-error" role="status"></p></div>
+              <div class="version-details" id="version-details" aria-live="polite"><div><span>产品模块</span><strong id="module-name">等待识别</strong><small id="module-code">支持四种产品模块</small></div><div><span>版本类型</span><strong id="version-type">等待识别</strong><small id="version-number">支持 B / SP / PTF</small></div><span class="parse-badge" id="parse-badge">自动解析</span></div>
+              <div class="field batch-field"><label for="batchNo">投产批次 <span class="required">*</span></label><input id="batchNo" name="batchNo" type="text" placeholder="选择或输入批次，如 2611 或 26年12月独立" required maxlength="100" autocomplete="off" aria-describedby="batch-error pack-batch-hint"><p class="field-error" id="batch-error" role="status"></p><p class="field-hint" id="pack-batch-hint" role="status"></p></div>
+              <div class="field pack-task-field"><span class="label-line"><span id="pack-tasks-label">关联生产任务 <span class="optional">可选</span></span></span><div id="pack-tasks" role="group" aria-labelledby="pack-tasks-label"></div><p class="field-hint">填写投产批次后只列出该批次的任务，可在列表底部切换显示全部批次。登记到版本发布清单时一并关联，之后可在发布清单和版本合并中修改。</p></div>
+              <div class="field environment-field"><label id="environment-label">测试环境 <span class="required">*</span></label><div class="environment-options" role="radiogroup" aria-labelledby="environment-label"><label><input type="radio" name="environment" value="T1" checked><span><i></i>T1</span></label><label><input type="radio" name="environment" value="T2"><span><i></i>T2</span></label><label><input type="radio" name="environment" value="T3"><span><i></i>T3</span></label><label><input type="radio" name="environment" value="T4"><span><i></i>T4</span></label><label><input type="radio" name="environment" value="T5"><span><i></i>T5</span></label></div></div>
+            </section>
+            <section class="card upload-card" aria-labelledby="flow-title">
+              <div class="section-heading"><span class="step-number">02</span><div><h2 id="flow-title">流程编排 <span class="optional">可选</span></h2></div><span class="file-type-label">XLSX</span></div>
+              <div class="flow-options"><label><input type="radio" name="flowMode" value="auto" checked> 自动生成</label><label><input type="radio" name="flowMode" value="manual"> 上传手工表</label></div>
+              <div id="flow-upload" hidden><label for="flow-file">选择手工流程编排（最大 10 MB）</label><input id="flow-file" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"><p id="flow-file-error" class="field-error" role="status"></p></div>
+              <p class="field-hint" id="flow-filename">按当前模块和批次命名，放入 exe/deployflow。</p>
+              <button id="check-flow" aria-describedby="pack-status" class="secondary-button" type="button">校验流程并查看建议</button>
+              
+              <div id="flow-report" class="flow-report" aria-live="polite"></div>
+            </section>
+            <section class="card upload-card" aria-labelledby="code-title"><div class="section-heading"><span class="step-number">03</span><div><h2 id="code-title">执行码 <span class="optional required-tag">必选</span></h2></div><span class="file-type-label">ZIP</span></div>
+              <div class="dropzone" id="code-drop"><input class="sr-only" id="code-file" type="file" multiple accept=".zip,.sql,.sh,.jar,application/zip" aria-label="选择执行码（ZIP、SQL、Shell、JAR，可多选）"><button class="drop-target" type="button" id="choose-code"><span class="upload-symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 16V4m-4 4 4-4 4 4M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg></span><strong>点击上传<span> 或拖拽文件到这里</span></strong><small>支持 ZIP、SQL、Shell、JAR，可多选，可多次追加</small></button></div><div id="code-files" class="file-list"></div><p class="field-error" id="code-error" role="status"></p>
+              <div class="configuration-level">
+                                <div id="supplement-files" class="file-list"></div><p id="supplement-error" class="field-error" role="status"></p>
+                <p id="supplement-changes" class="field-hint" aria-live="polite"></p>
+                <details id="execution-inventory" hidden><summary>编辑已合并的执行码清单</summary><div class="execution-edit-actions"><label><input id="execution-select-all" type="checkbox">全选上传文件</label><button id="delete-execution-files" type="button" class="secondary-button" disabled>删除所选文件</button><span id="execution-selection-count" role="status"></span></div><div id="execution-inventory-files" class="execution-inventory-files"></div><p id="execution-edit-error" class="field-error" role="status"></p></details>
+              </div>
+            </section>
+            <section class="card upload-card" aria-labelledby="configuration-title">
+              <div class="section-heading"><span class="step-number">04</span><div><h2 id="configuration-title">参数配置 <span class="optional">可选</span></h2></div></div>
+              <div class="field"><label for="configuration-version">配置版本号</label><input id="configuration-version" type="text" placeholder="如 v2612.1.0" maxlength="80" disabled></div>
+              <div class="configuration-level"><label class="configuration-upload-label" for="file-config-upload">文件级参数发布</label><p id="file-config-notice" class="field-hint">识别模块后可批量选择 XML；国内和海外文件网关不支持此项。</p><input id="file-config-upload" type="file" accept=".xml" multiple disabled><div id="file-config-files" class="file-list"></div><details id="file-config-names" class="configuration-examples" hidden><summary>查看可识别文件名</summary><div id="file-config-examples"></div></details></div>
+              <div class="configuration-level"><label class="configuration-upload-label" for="application-config-upload">应用级参数发布</label><input id="application-config-upload" type="file" accept=".yml,.yaml,.xlsx" multiple disabled><div id="application-config-files" class="file-list"></div><details class="configuration-examples"><summary>查看可识别文件名</summary><div id="application-config-examples"></div></details></div>
+              
+              <p id="configuration-reset-notice" class="field-hint configuration-reset-notice" role="status" hidden></p>
+              <p id="configuration-error" class="field-error" role="status"></p>
+            </section>
+          </fieldset>
+          <aside class="summary-column" aria-label="打包预览">
+            <section class="card summary-card"><div class="summary-heading"><span class="mini-package" aria-hidden="true">◇</span><h2>交付包预览</h2><span class="preview-label" id="preview-kind">结构示意</span></div><p class="summary-intro" id="preview-description">填写版本信息并上传执行码后，生成真实交付目录。</p><div class="archive-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 5v10l9 5 9-5V8M12 13v10"/></svg><strong id="archive-name">版本号.zip</strong></div><div class="tree" id="package-tree" aria-live="polite"></div><button id="preview-package" aria-describedby="pack-status" type="button" class="secondary-button" disabled>生成真实预览</button><button id="delete-preview-files" type="button" class="secondary-button" disabled>删除所选文件</button><dl class="summary-meta"><div><dt>投产批次</dt><dd id="summary-batch">待填写</dd></div><div><dt>测试环境</dt><dd id="summary-environment">T1</dd></div><div><dt>待上传文件</dt><dd id="summary-files">0 个 · 0 B</dd></div></dl><div class="pack-status" id="pack-status" role="status" aria-live="polite">完善版本信息并上传执行码后即可打包</div><button id="cancel-upload" type="button" class="secondary-button" hidden>取消上传</button><button type="submit" id="pack-button" aria-describedby="pack-status" class="primary-button" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 5v10l9 5 9-5V8M12 13v10"/></svg><span>生成并下载版本包</span><span aria-hidden="true">↗</span></button></section>
+            <section id="result-card" class="result-card" hidden aria-live="polite"><span class="success-icon" aria-hidden="true">✓</span><div><strong>版本包已生成</strong><p id="result-description"></p><a id="download-again" download>再次下载 <span aria-hidden="true">↓</span></a><button type="button" id="register-version" class="secondary-button" hidden>重新登记版本</button><p id="register-result"></p><a href="#/versions">查看版本发布清单</a></div></section>
+            
+          </aside>
+        </div>
+      </form>
+      </section>
+      <section id="versions-workspace" class="ws-page" hidden>
+        <div class="page-heading"><div><h1>版本发布清单</h1></div></div>
+        <div class="card ws-card">
+          <div class="ws-toolbar ws-version-filters" role="group" aria-label="版本筛选"><label>版本号<input id="version-name-filter" type="text" placeholder="输入版本号关键字" maxlength="60" autocomplete="off" spellcheck="false"></label><label>投产批次<input id="version-batch-filter" type="text" placeholder="选择或输入批次" maxlength="40" autocomplete="off"></label><label>测试环境<select id="version-env-filter"><option value="">全部环境</option></select></label><label>生产任务<input id="version-task-filter" type="text" placeholder="任务号" maxlength="40" autocomplete="off" spellcheck="false"></label><label>产品模块<select id="version-module-filter"><option value="">全部模块</option><option value="DFILE">DFILE · 国内文本上下传</option><option value="OFILE">OFILE · 海外文本上下传</option><option value="FILEGD">FILEGD · 国内网关</option><option value="FILEGO">FILEGO · 海外网关</option></select></label><label>版本状态<select id="version-status-filter"><option value="">全部状态</option><option value="unpublished">未发布</option><option value="published">已发布</option><option value="voided">已作废</option></select></label><button type="button" id="reset-version-filters" class="secondary-button">清除筛选</button><button type="button" id="refresh-versions" class="secondary-button">刷新列表</button></div>
+          <div id="version-bulk"></div>
+          <p id="version-list-note" class="field-hint"></p><div class="ws-table-scroll"><table class="ws-table"><thead><tr><th>版本号</th><th>模块</th><th>投产批次</th><th>测试环境</th><th>生产任务</th><th>与上一版关系</th><th>备注</th><th>打包时间</th><th>标记</th><th>操作</th></tr></thead><tbody id="version-records"></tbody></table></div>
+          <div class="ws-pagination ws-list-pagination" role="navigation" aria-label="版本清单分页">
+            <p id="version-count" class="field-hint" role="status" aria-live="polite"></p>
+            <div class="ws-interface-page-controls">
+              <label class="ws-page-size">每页<select id="version-page-size" aria-label="每页显示版本数"><option value="20">20 条</option><option value="50">50 条</option><option value="100">100 条</option></select></label>
+              <button type="button" id="version-prev" class="secondary-button" disabled>上一页</button>
+              <div id="version-page-numbers" class="ws-page-numbers" aria-label="选择版本页码"></div>
+              <button type="button" id="version-next" class="secondary-button" disabled>下一页</button>
+              <label class="ws-page-jump">跳至<input id="version-page-input" type="number" min="1" step="1" value="1" inputmode="numeric" aria-label="跳转版本页码" disabled>页</label>
+              <button type="button" id="version-page-go" class="secondary-button" disabled>跳转</button>
+            </div>
+          </div>
+        </div>
+        <section id="version-review" class="card ws-card" hidden>
+          <div class="ws-review-heading"><h2 id="review-title">版本变更预览</h2><button type="button" id="close-review" class="secondary-button">收起</button></div>
+          <p id="review-description" class="field-hint"></p><ul id="review-errors" class="ws-issues"></ul><ul id="review-warnings" class="ws-issues"></ul>
+          
+          <div class="ws-table-scroll"><table class="ws-table ws-change-table"><thead><tr><th>变更</th><th>apsysid</th><th>系统名称</th><th>文件类型</th><th>文件名称</th><th>申请渠道</th><th>文本格式</th><th>文本正则（原值 → 新值）</th><th>营业时间</th><th>权限ID</th></tr></thead><tbody id="review-changes"></tbody></table></div>
+          <details class="ws-sql-details"><summary>查看 SQL 来源与识别结果</summary><div class="ws-table-scroll"><table class="ws-table"><thead><tr><th>脚本</th><th>行号</th><th>配置表</th><th>操作</th><th>主键</th><th>解析字段</th></tr></thead><tbody id="review-operations"></tbody></table></div><ul id="review-sql-issues" class="ws-issues"></ul></details>
+          <div class="ws-actions"><button type="button" id="mark-published" class="secondary-button">标记已发布并更新汇总</button><button type="button" id="revoke-published" class="secondary-button" hidden>撤销已发布</button></div>
+        </section>
+      </section>
+      <section id="merge-workspace" class="ws-page" hidden>
+        <div class="page-heading"><div><h1>版本合并</h1></div></div>
+        <div class="ws-merge-layout">
+          <aside class="card ws-card ws-batch-list-card" aria-label="投产批次">
+            <div class="ws-review-heading"><h2>投产批次 <span id="merge-batch-count" class="ws-count"></span></h2></div>
+            <div id="merge-batches" class="ws-batch-list"></div>
+            <p id="merge-empty" class="field-hint" hidden>在版本打包中生成并登记功能测试版本后，批次会出现在这里。</p>
+          </aside>
+          <div class="ws-merge-main">
+            <section id="batch-info" class="card ws-card" aria-labelledby="batch-title" hidden>
+              <div class="ws-review-heading ws-batch-heading"><h2 id="batch-title">批次</h2>
+              <div class="ws-toolbar ws-batch-date"><label>计划发布日期（可空）<input id="batch-date" type="date"></label><button type="button" id="batch-date-save" class="secondary-button">保存日期</button></div></div>
+              <div class="ws-task-block"><div class="ws-task-block-head"><h3>生产任务 <span id="batch-task-count" class="ws-count"></span></h3><a href="#/tasks">去维护</a></div>
+                <div id="batch-tasks" class="ws-batch-tasks"></div>
+                <p class="field-hint">按“生产任务”页的批次列匹配；版本关联的其他批次任务也会列出。</p>
+              </div>
+            </section>
+            <div class="ws-merge-flow">
+            <section id="batch-chain" class="card ws-card" aria-labelledby="chain-title" hidden>
+              <div class="ws-review-heading"><h2 id="chain-title">版本链</h2><span class="field-hint">按版本号顺序合并，勾选参与合并的版本</span></div>
+              <div id="merge-chain" class="ws-chain" role="group" aria-label="参与合并的功能测试版本"></div>
+            </section>
+            <section id="merge-card" class="card ws-card" aria-labelledby="merge-title" hidden>
+              <div class="ws-review-heading"><h2 id="merge-title">合并为正式版本（SP）</h2></div>
+              <div class="ws-toolbar ws-merge-form"><label>SP 版本号<input id="merge-version" type="text" placeholder="如 T-BPS_V02.0D_SP30" maxlength="60" autocomplete="off" spellcheck="false"></label><button type="button" id="merge-run" class="secondary-button" disabled>合并并生成正式版本</button></div>
+              <p id="merge-note" class="ws-merge-summary"></p>
+              <div id="merge-result" hidden>
+                <p id="merge-summary"></p><ul id="merge-overrides" class="ws-issues"></ul>
+                <div class="ws-actions"><a id="merge-download" download>下载正式版本包</a><button type="button" id="merge-register" class="secondary-button">登记到版本发布清单</button></div>
+              </div>
+            </section>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section id="tasks-workspace" class="ws-page" hidden>
+        <div class="page-heading"><div><h1>生产任务</h1></div></div>
+        <div class="card ws-card">
+          <div id="task-sync-bar" class="ws-sync-bar" hidden><span id="task-sync-status"></span><span class="ws-sync-actions"><a href="#/settings">修改获取方式</a><button type="button" id="task-sync-run" class="secondary-button">立即同步</button></span></div>
+          <div id="task-pending" class="ws-pending-bar" hidden role="status"><div><strong id="task-pending-title"></strong><p id="task-pending-hint" class="field-hint"></p><details id="task-pending-details"><summary>查看修改明细</summary><ul id="task-pending-list" class="ws-issues"></ul></details></div><span class="ws-sync-actions"><button type="button" id="task-write-back" class="secondary-button">写回到文档</button><button type="button" id="task-discard" class="secondary-button">放弃修改</button></span></div>
+          <div class="ws-import-bar"><div class="ws-toolbar ws-task-ledger-import"><label id="task-ledger-label">手动上传产品管理表（读取“已排期”工作表）<input id="task-ledger-file" type="file" accept=".xlsx"></label><button type="button" id="task-ledger-import" class="secondary-button" disabled>导入并替换</button></div></div>
+          <div class="ws-toolbar ws-task-filters" role="group" aria-label="任务筛选">
+            <label>批次<input id="task-batch-filter" type="text" placeholder="选择或输入批次" maxlength="40" autocomplete="off"></label>
+            <label>任务编号<input id="task-no-filter" type="text" placeholder="输入编号关键字" maxlength="40" autocomplete="off" spellcheck="false"></label>
+            <label>任务名称<input id="task-name-filter" type="text" placeholder="输入名称关键字" maxlength="60" autocomplete="off"></label>
+            <div class="ws-range-field"><span class="ws-range-label">B包时间</span><div id="task-b-range" class="dr-host"></div><input id="task-b-from" type="hidden"><input id="task-b-to" type="hidden"></div>
+            <div class="ws-range-field"><span class="ws-range-label">SP包时间</span><div id="task-sp-range" class="dr-host"></div><input id="task-sp-from" type="hidden"><input id="task-sp-to" type="hidden"></div>
+            <button type="button" id="reset-task-filters" class="secondary-button">清除筛选</button>
+            <button type="button" id="task-add" class="secondary-button">新增任务</button>
+          </div>
+          <form id="task-editor" class="ws-task-editor" hidden novalidate aria-labelledby="task-editor-title">
+            <h3 id="task-editor-title">新增任务</h3>
+            <div class="ws-task-editor-grid">
+              <label>批次<input id="task-edit-batch" type="text" maxlength="40" autocomplete="off"></label>
+              <label>任务编号 <span class="required">*</span><input id="task-edit-no" type="text" maxlength="60" autocomplete="off" spellcheck="false" required></label>
+              <label class="ws-task-editor-wide">任务名称<input id="task-edit-name" type="text" maxlength="300" autocomplete="off"></label>
+              <label>B包时间<input id="task-edit-b" type="date"></label>
+              <label>SP包时间<input id="task-edit-sp" type="date"></label>
+              <label class="ws-task-editor-full">改造内容<textarea id="task-edit-content" rows="3" maxlength="4000"></textarea></label>
+            </div>
+            <p id="task-edit-hint" class="field-hint">保存后先记在页面上，点击“写回到文档”才会改动产品管理表。</p>
+            <div class="ws-actions"><button type="submit" id="task-edit-save" class="secondary-button">保存</button><button type="button" id="task-edit-cancel" class="secondary-button">取消</button></div>
+          </form>
+          <div id="task-bulk"></div>
+          <p id="task-list-note" class="field-hint"></p>
+          <div class="ws-table-scroll"><table class="ws-table ws-task-table"><thead><tr><th>批次</th><th>任务编号</th><th>任务名称</th><th>B包时间</th><th>SP包时间</th><th>改造内容</th><th>操作</th></tr></thead><tbody id="task-records"></tbody></table></div>
+          <div class="ws-pagination ws-interface-pagination" role="navigation" aria-label="生产任务分页">
+            <p id="task-count" class="field-hint" role="status" aria-live="polite"></p>
+            <div class="ws-interface-page-controls">
+              <label class="ws-page-size">每页<select id="task-page-size" aria-label="每页显示任务数"><option value="20">20 条</option><option value="50">50 条</option><option value="100">100 条</option></select></label>
+              <button type="button" id="task-prev" class="secondary-button" disabled>上一页</button>
+              <div id="task-page-numbers" class="ws-page-numbers" aria-label="选择任务页码"></div>
+              <button type="button" id="task-next" class="secondary-button" disabled>下一页</button>
+              <label class="ws-page-jump">跳至<input id="task-page-input" type="number" min="1" step="1" value="1" inputmode="numeric" aria-label="跳转任务页码" disabled>页</label>
+              <button type="button" id="task-page-go" class="secondary-button" disabled>跳转</button>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section id="settings-workspace" class="ws-page" hidden>
+        <div class="page-heading"><div><h1>文档路径</h1></div></div>
+        <p class="field-hint ws-doc-intro">配置每份原始文档的获取方式：金山文档、git 仓库、能直接下载 xlsx 的链接，或服务器上的文件（含共享目录）。“对比”只读取文档并列出与页面记录的差异，确认后才会更新。</p>
+        <div id="document-list"></div>
+      </section>
+      <section id="interfaces-workspace" class="ws-page" hidden>
+        <div class="page-heading"><div><h1>接口汇总</h1></div></div>
+        <div class="card ws-card">
+          <div class="ws-toolbar"><label>产品模块<select id="interface-module"><option value="DFILE">DFILE · 国内文本上下传</option><option value="OFILE">OFILE · 海外文本上下传</option><option value="FILEGD">FILEGD · 国内网关</option><option value="FILEGO">FILEGO · 海外网关</option></select></label><button type="button" id="refresh-interfaces" class="secondary-button">刷新汇总</button><a id="download-interface-baseline" hidden>下载初版</a></div>
+          <div class="ws-import-bar">
+          <details class="ws-import"><summary>导入接口汇总（初版 / 更新）</summary><input type="file" id="interface-baseline" accept=".xlsx"><button type="button" id="import-interface-baseline" class="secondary-button" disabled>预览导入变更</button>
+            <section id="interface-import-preview" class="ws-import-preview" aria-label="导入变更预览" hidden>
+              <h2>导入变更预览</h2><p id="interface-import-description"></p><p id="interface-import-counts"></p><ul id="interface-import-warnings" class="ws-issues"></ul>
+              <div class="ws-table-scroll"><table class="ws-table"><thead><tr><th>变更</th><th>apsysid</th><th>系统</th><th>文件类型</th><th>字段差异</th></tr></thead><tbody id="interface-import-changes"></tbody></table></div>
+              <div class="ws-pagination"><button type="button" id="interface-import-prev" class="secondary-button">上一页</button><p id="interface-import-page" class="field-hint"></p><button type="button" id="interface-import-next" class="secondary-button">下一页</button></div>
+              <div class="ws-actions"><button type="button" id="confirm-interface-import" class="secondary-button">确认更新台账</button><button type="button" id="cancel-interface-import" class="secondary-button">取消导入</button></div>
+            </section>
+          </details>
+          <details class="ws-import"><summary>导入更新记录</summary><div class="ws-table-scroll"><table class="ws-table"><thead><tr><th>文件</th><th>导入时间</th><th>类型</th><th>新增 / 修改 / 删除 / 未变更</th><th>原文件</th></tr></thead><tbody id="interface-import-history"></tbody></table></div><p id="interface-import-history-empty" class="field-hint">暂无导入更新记录。</p></details>
+          </div>
+          <div id="interface-summary" class="ws-stats"></div>
+          <div class="ws-interface-controls">
+          <div id="interface-views" class="ws-interface-tabs" role="tablist" aria-label="接口汇总清单">
+            <button type="button" id="interface-view-entries" role="tab" data-interface-view="entries" aria-selected="true" aria-controls="interface-results" tabindex="0">接口明细</button>
+            <button type="button" id="interface-view-forward" role="tab" data-interface-view="forward" aria-selected="false" aria-controls="interface-results" tabindex="-1">自动转发支持文件清单</button>
+            <button type="button" id="interface-view-permissions" role="tab" data-interface-view="permissions" aria-selected="false" aria-controls="interface-results" tabindex="-1">文本权限清单</button>
+          </div>
+          <div class="ws-toolbar ws-interface-filters" role="group" aria-label="字段筛选" data-view="entries">
+            <label>系统<select id="interface-system-filter"><option value="">全部系统</option></select></label>
+            <label id="interface-code-field">系统标识<select id="interface-code-filter"><option value="">全部系统标识</option></select></label>
+            <div class="ws-type-field"><label for="interface-type-filter">文件类型</label><div class="ws-type-combobox">
+              <input type="text" id="interface-type-filter" placeholder="输入或选择文件类型" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="interface-type-suggestions">
+              <div id="interface-type-suggestions" class="ws-type-suggestions" role="listbox" aria-label="文件类型候选项" hidden></div>
+            </div></div>
+            <label id="interface-name-field">文件中文名<input type="search" id="interface-name-filter" placeholder="输入中文名，支持模糊匹配"></label>
+            <label id="interface-permission-group-field" hidden>权限分组 ID<select id="interface-permission-group-filter"><option value="">全部权限分组</option></select></label>
+            <button type="button" id="reset-interface-filters" class="secondary-button">清除筛选</button>
+          </div>
+          </div>
+          <div id="interface-results" role="tabpanel" aria-labelledby="interface-view-entries">
+          <div id="interface-bulk"></div>
+          <p id="interface-column-hint" class="field-hint">按字段展开，左右滚动可查看其余列。</p><div id="interface-table-scroll" class="ws-table-scroll"><table class="ws-table"><thead id="interface-head"></thead><tbody id="interface-records"></tbody></table></div>
+          <div class="ws-pagination ws-interface-pagination ws-list-pagination" role="navigation" aria-label="接口清单分页">
+            <p id="interface-count" class="field-hint" role="status" aria-live="polite"></p>
+            <div class="ws-interface-page-controls">
+              <label class="ws-page-size">每页<select id="interface-page-size" aria-label="每页显示条数"><option value="20">20 条</option><option value="50">50 条</option><option value="100">100 条</option></select></label>
+              <button type="button" id="interface-prev" class="secondary-button" disabled>上一页</button>
+              <div id="interface-page-numbers" class="ws-page-numbers" aria-label="选择页码"></div>
+              <button type="button" id="interface-next" class="secondary-button" disabled>下一页</button>
+              <label class="ws-page-jump">跳至<input id="interface-page-input" type="number" min="1" step="1" value="1" inputmode="numeric" aria-label="跳转页码" disabled>页</label>
+              <button type="button" id="interface-page-go" class="secondary-button" disabled>跳转</button>
+            </div>
+          </div>
+          </div>
+        </div>
+      </section>
+      <footer><span>VERSIONDESK</span><small>版本工作站</small></footer>
+    </main>
+  </div>
+</body>
+</html>

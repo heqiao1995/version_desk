@@ -1,0 +1,56 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+
+const project=process.cwd();
+const output=path.join(project,'examples/generated/20261118_deployflow');
+await fs.mkdir(output,{recursive:true});
+const browser=await chromium.launch({channel:'msedge',headless:true});
+const page=await browser.newPage({viewport:{width:1440,height:1080},acceptDownloads:true});
+const errors=[];
+page.on('pageerror',error=>errors.push(error.message));
+await page.goto('http://127.0.0.1:18080/',{waitUntil:'networkidle'});
+assert.equal(await page.locator('#flow-title').textContent(),'流程编排');
+await page.locator('#batchNo').fill('2612全量');
+await page.locator('input[name=environment][value=T3]').check();
+const downloads=[];
+for(const [code,module] of [['02.0D','DFILE'],['02.0H','OFILE'],['02.1D','FILEGD'],['02.1H','FILEGO']]) {
+  await page.locator('#version').fill(`T-BPS_V${code}_B30.1`);
+  await page.locator('#version').blur();
+  await page.locator('#code-file').setInputFiles(path.join(project,'target/deployflow-browser-inputs',module+'.zip'));
+  await page.locator('#pack-button').waitFor({state:'visible'});
+  await page.waitForFunction(()=>!document.getElementById('pack-button').disabled);
+  await page.locator('#check-flow').click();
+  await page.waitForFunction(()=>!document.getElementById('check-flow').disabled);
+  assert.match(await page.locator('#flow-report').textContent(),/均不阻止打包/);
+  const responsePromise=page.waitForResponse(response=>response.url().includes('/api/release/prepared/')&&response.url().endsWith('/download'));
+  const downloadPromise=page.waitForEvent('download');
+  await page.locator('#pack-button').click();
+  const response=await responsePromise;
+  assert.equal(response.status(),200);
+  const download=await downloadPromise;
+  const dest=path.join(output,download.suggestedFilename());await download.saveAs(dest);downloads.push(dest);
+  await page.waitForFunction(()=>!document.getElementById('pack-button').disabled);
+  assert.match(await page.locator('#flow-report').textContent(),/规则提示 0 项/);
+  if(module==='DFILE') await page.screenshot({path:path.join(output,'browser-auto.png'),fullPage:true});
+}
+// A deliberately unreadable workbook still produces a report and a downloadable release.
+await page.locator('input[name=flowMode][value=manual]').check();
+await page.locator('#flow-file').setInputFiles(path.join(project,'target/deployflow-browser-inputs/broken.xlsx'));
+await page.locator('#check-flow').click();
+await page.waitForFunction(()=>!document.getElementById('check-flow').disabled);
+assert.match(await page.locator('#flow-report').textContent(),/无法解析手工流程表/);
+assert.equal(await page.locator('#pack-button').isEnabled(),true);
+const manualDownload=page.waitForEvent('download');
+await page.locator('#pack-button').click();
+await (await manualDownload).saveAs(path.join(output,'manual-advisory.zip'));
+await page.waitForFunction(()=>!document.getElementById('pack-button').disabled);
+await page.screenshot({path:path.join(output,'browser-manual-advice.png'),fullPage:true});
+await page.setViewportSize({width:390,height:844});
+await page.screenshot({path:path.join(output,'browser-mobile.png'),fullPage:true});
+assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true,'Mobile horizontal overflow');
+assert.deepEqual(errors,[]);
+await fs.writeFile(path.join(output,'browser-verification.json'),JSON.stringify({downloads,manualAdvisoryDownload:true,mobileNoOverflow:true,pageErrors:errors},null,2));
+await browser.close();
+console.log('Verified four auto releases, manual advisory download, and mobile layout: '+output);

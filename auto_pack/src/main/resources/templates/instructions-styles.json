@@ -1,0 +1,8 @@
+{
+  "4": {
+    "xf": "<xf xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" numFmtId=\"0\" fontId=\"1\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyFont=\"1\" applyAlignment=\"1\"><alignment horizontal=\"left\" vertical=\"center\" wrapText=\"1\" /></xf>",
+    "fonts": "<font xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><b /><sz val=\"11\" /><name val=\"Calibri\" /><charset val=\"134\" /></font>",
+    "fills": "<fill xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><patternFill patternType=\"none\" /></fill>",
+    "borders": "<border xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><left /><right /><top /><bottom /><diagonal /></border>"
+  }
+}

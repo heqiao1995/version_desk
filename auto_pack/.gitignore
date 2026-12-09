@@ -1,0 +1,7 @@
+target/
+.m2/
+output/
+temp/
+tools/node_modules/
+frontend/node_modules/
+/data/

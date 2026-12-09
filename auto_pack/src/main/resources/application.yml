@@ -1,0 +1,46 @@
+# Server Configuration
+server:
+  port: 8080
+  tomcat:
+    # Kept long on purpose: 500 MB execution ZIPs over slow links must not be cut off mid-upload.
+    connection-timeout: 600s
+
+# Logging
+logging:
+  level:
+    com.autopack: INFO
+    org.springframework.web: INFO
+
+# Release uploads use temporary multipart files, removed after each request.
+spring:
+  web:
+    resources:
+      cache:
+        cachecontrol:
+          no-store: true
+  servlet:
+    multipart:
+      max-file-size: 500MB
+      max-request-size: 600MB
+      file-size-threshold: 0
+
+# Completed release packages and the production interface ledger survive restarts.
+autopack:
+  workstation-directory: ${AUTOPACK_WORKSTATION_DIRECTORY:./data/workstation}
+  # Production tasks follow the product management workbook in a git clone on this server.
+  # Empty repository = disabled (manual upload only). The clone must pull without prompting (SSH key or stored credential).
+  task-sync:
+    repository: ${AUTOPACK_TASK_REPOSITORY:}
+    file: ${AUTOPACK_TASK_FILE:T-BPS产品管理.xlsx}
+    pull: true
+    cron: "0 0 10,16 * * *"
+
+# Local troubleshooting only: --spring.profiles.active=dev
+---
+spring:
+  config:
+    activate:
+      on-profile: dev
+logging:
+  level:
+    com.autopack: DEBUG

@@ -1,0 +1,37 @@
+import assert from 'node:assert/strict';import fs from 'node:fs/promises';import crypto from 'node:crypto';import {chromium} from 'playwright';
+const base='http://127.0.0.1:18081',root='target/delivery-edit-check',browser=await chromium.launch({channel:'msedge',headless:true});
+const hash=bytes=>crypto.createHash('sha256').update(bytes).digest('hex');
+try {
+ const page=await browser.newPage({viewport:{width:1440,height:1100},acceptDownloads:true}),errors=[];let initialUploads=0;
+ page.on('pageerror',error=>errors.push(error.message));page.on('request',request=>{if(request.method()==='POST'&&new URL(request.url()).pathname==='/api/release/prepare')initialUploads++;});
+ await page.goto(base,{waitUntil:'networkidle'});await page.locator('#version').fill('T-BPS_V02.0D_B30.1');await page.locator('#batchNo').fill('27年1月独立批次');await page.locator('input[name=environment][value=T3]').check({force:true});
+ await page.locator('#code-file').setInputFiles(`${root}/input.zip`);await page.waitForFunction(()=>document.getElementById('preview-kind').textContent==='真实目录'&&!document.getElementById('preview-package').disabled);
+ assert.equal(initialUploads,1);assert.ok((await page.locator('#package-tree').textContent()).includes('version_sql_27_1.zip'));assert.ok(!(await page.locator('#package-tree').textContent()).includes('日期_时间'));
+ assert.ok(!(await page.locator('#package-tree').textContent()).includes('T-BPS_V02.0D_B30.1/'),'No version-named wrapper in actual delivery tree');
+ assert.ok(!(await page.locator('#package-tree').textContent()).includes('.json'),'No system JSON files in delivery preview');
+ assert.ok((await page.locator('#package-tree').textContent()).match(/[0-9]{14}_T-BPS_DFILE_tsf/));
+ assert.ok((await page.locator('#package-tree').textContent()).includes('uninstall.sh'));
+ assert.equal(await page.locator('#package-tree input[data-source-name="uninstall.sh"]').count(),0,'Generated rollback is read-only');
+ assert.equal((await (await page.request.get(`${base}/api/workstation/versions`)).json()).length,0,'Preview must not register a version');
+ const firstDownload=page.waitForEvent('download');await page.locator('#pack-button').click();await (await firstDownload).saveAs(`${root}/before.zip`);assert.equal(initialUploads,1,'Packaging reuses the preview');
+ const firstVersions=await (await page.request.get(`${base}/api/workstation/versions`)).json();assert.equal(firstVersions.length,1);
+ const original=await (await page.request.get(base+firstVersions[0].downloadUrl)).body();const originalHash=hash(original);
+ await page.locator('#execution-inventory').evaluate(details=>details.open=true);
+ for(const name of ['remove.sql','custom.sh','t20382-linecn-bootstrap.jar'])await page.locator('#execution-inventory-files').getByRole('checkbox',{name:new RegExp(name.replaceAll('.','\\.'))}).check();
+ await page.locator('#delete-execution-files').click();await page.waitForFunction(()=>!document.getElementById('preview-package').disabled&&document.getElementById('supplement-changes').textContent.includes('删除 3 项'));
+ assert.equal(initialUploads,1,'Deletion must not upload the main archive again');assert.equal(await page.locator('#execution-inventory-files .execution-source').count(),1);
+ assert.ok(!(await page.locator('#package-tree').textContent()).match(/[0-9]{14}_T-BPS_DFILE_tsf\.zip/));assert.ok(!(await page.locator('#package-tree').textContent()).includes('pre_install.sh'));
+ assert.ok(!(await page.locator('#package-tree').textContent()).includes('uninstall.sh'),'Deleting the last supported SQL removes generated rollback');
+ const nextDownload=page.waitForEvent('download');await page.locator('#pack-button').click();await (await nextDownload).saveAs(`${root}/after.zip`);
+ assert.equal(hash(await (await page.request.get(base+firstVersions[0].downloadUrl)).body()),originalHash,'Registered original must remain unchanged');
+ await page.locator('#execution-select-all').check();await page.locator('#delete-execution-files').click();await page.locator('#execution-edit-error').filter({hasText:'至少保留'}).waitFor();assert.equal(await page.locator('#execution-inventory-files .execution-source').count(),1);
+ await page.locator('#batchNo').fill('新批次');await page.locator('#preview-package').click();await page.waitForFunction(()=>!document.getElementById('preview-package').disabled&&document.getElementById('preview-kind').textContent==='真实目录');
+  assert.equal(await page.locator('#execution-edit-error').textContent(),'','Successful new preview must clear prior edit errors');
+ assert.equal(await page.locator('#execution-inventory-files .execution-source').count(),1,'Metadata change must not resurrect deleted files');assert.ok((await page.locator('#package-tree').textContent()).includes('version_sql_新批次.zip'));
+ await page.locator('#code-file').setInputFiles({name:'remove.sql',mimeType:'application/octet-stream',buffer:Buffer.from('SELECT :READDED_PARAM;\n')});await page.locator('#preview-package').click();await page.waitForFunction(()=>!document.getElementById('preview-package').disabled&&document.getElementById('execution-inventory-files').textContent.includes('remove.sql'));
+ await page.locator('#batchNo').fill('再次修改批次');await page.locator('#preview-package').click();await page.waitForFunction(()=>!document.getElementById('preview-package').disabled&&document.getElementById('preview-kind').textContent==='真实目录');assert.equal(await page.locator('#execution-inventory-files .execution-source').count(),2,'Reintroduced source survives replay');
+ const replayDownload=page.waitForEvent('download');await page.locator('#pack-button').click();await (await replayDownload).saveAs(`${root}/replayed.zip`);
+ await page.setViewportSize({width:390,height:900});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await page.screenshot({path:`${root}/mobile.png`,fullPage:true});
+ await page.setViewportSize({width:1440,height:1100});await page.locator('#package-tree').scrollIntoViewIfNeeded();await page.screenshot({path:`${root}/preview.png`,fullPage:true});assert.deepEqual(errors,[]);
+ await fs.writeFile(`${root}/result.json`,JSON.stringify({autoPreview:true,cachedDeletion:true,failedDeletionPreserved:true,registeredOriginalUnchanged:true,replayAndReintroduction:true,initialUploads,pageErrors:errors},null,2));console.log('Actual preview, cached deletion, synchronized rebuild, history and replay browser checks passed.');
+} finally {await browser.close();}
