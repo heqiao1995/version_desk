@@ -18,7 +18,13 @@ public class DeployFlowService {
     private final DeployFlowTemplateService templates;
     private final DeployFlowValidator validator;
     static final String FRONTEND_STAGE="静态资源部署";
-    private static final java.util.regex.Pattern STATIC_SERVER=java.util.regex.Pattern.compile("(F[JK])静态服务器([12])");
+    private static final java.util.regex.Pattern STATIC_SERVER=java.util.regex.Pattern.compile("(F[JK])静态服务器([12])"),
+            BATCH_SERVER=java.util.regex.Pattern.compile("(F[JK])批量服务器([12])"),
+            DIRECTORY_SERVER=java.util.regex.Pattern.compile("(F[JK])建目录服务器");
+    /** FJ / FK node groups become 机房1 / 机房2 and 节点1 / 节点2, as in the DFILE template. */
+    private static String room(java.util.regex.Matcher match) {
+        return "机房"+(match.group(1).equals("FJ")?"1":"2")+"节点"+match.group(2);
+    }
 
     public Result create(ReleaseContent content, ServerGroupWorkbookService.Plan groups, MultipartFile manual) throws IOException {
         return create(content,groups,manual,Collections.emptySet());
@@ -58,9 +64,12 @@ public class DeployFlowService {
             String suffix=group.substring(content.groupPrefix().length());
             java.util.regex.Matcher staticServer=STATIC_SERVER.matcher(suffix);
             boolean frontend=staticServer.matches();
-            String stage=frontend?FRONTEND_STAGE:suffix.contains("建目录")?"提前建立目录":suffix.contains("批量")?"批量脚本部署":suffix.equals("备份服务器")?"安装前备份":"SQL安装";
+            // Text modules use the DFILE template names (提前建立共享目录 / 批量配置更新); gateways keep the generic ones.
+            boolean text=!content.isGateway();
+            String directoryStage=text?"提前建立共享目录":"提前建立目录";
+            String stage=frontend?FRONTEND_STAGE:suffix.contains("建目录")?directoryStage:suffix.contains("批量")?(text?"批量配置更新":"批量脚本部署"):suffix.equals("备份服务器")?"安装前备份":"SQL安装";
             if(stages.stream().noneMatch(row->row.get(1).equals(stage))) {
-                List<String> added=Arrays.asList(stage.equals("提前建立目录")||stage.equals("安装前备份")?"前置任务":"版本部署",stage);
+                List<String> added=Arrays.asList(stage.equals(directoryStage)||stage.equals("安装前备份")?"前置任务":"版本部署",stage);
                 int insert=0;
                 if(frontend) {
                     // The front-end is installed right before the forward SQL deployment.
@@ -74,7 +83,13 @@ public class DeployFlowService {
                 }
                 stages.add(insert,added);
             }
-            String jobName=frontend?"机房"+(staticServer.group(1).equals("FJ")?"1":"2")+"节点"+staticServer.group(2)+FRONTEND_STAGE:suffix+"作业";
+            java.util.regex.Matcher batchServer=BATCH_SERVER.matcher(suffix), directoryServer=DIRECTORY_SERVER.matcher(suffix);
+            String jobName;
+            if(frontend) jobName=room(staticServer)+FRONTEND_STAGE;
+            // Text modules name jobs like the DFILE template (机房1节点1参数更新, FJ机房建共享目录); gateways keep the generic name.
+            else if(text && batchServer.matches()) jobName=room(batchServer)+"参数更新";
+            else if(text && directoryServer.matches()) jobName=directoryServer.group(1)+"机房建共享目录";
+            else jobName=suffix+"作业";
             generatedJobs.add(Arrays.asList(stage,"脚本",jobName));
             generatedScripts.add(Arrays.asList(jobName,group,isLifecycle(group)?"":"version_sql"));
         }

@@ -59,7 +59,7 @@ cmd /c '.\mvnw.cmd -o -q "-Dmaven.repo.local=D:/git repo/auto_pack/.m2/repositor
   '--autopack.workstation-directory=D:/git repo/auto_pack/data/workstation'
 ```
 
-- 本次启动日志：`target/service-start-dbparams-20261215171716.log`（2026-12-15 17:17 启动，DFILE/OFILE 数据库参数不再引用后）。其他旧日志不能代替当前进程日志。
+- 本次启动日志：`target/service-start-stagename-20261215173734.log`（2026-12-15 17:37 启动，OFILE 阶段与作业名统一为 DFILE 后）。其他旧日志不能代替当前进程日志。
 - Windows 正在运行的 JAR 可能阻止 Maven repackage 替换文件；需要重新打包时，核对并停止本项目进程后构建，再启动并验证页面。
 - 不要递归删除整个 `target`，其中包含测试工具依赖、历史检查结果；也不要删除 `.m2`、`data/workstation` 或用户交付文件。
 - 前端开发验证：`npm --prefix frontend test -- --watch=false`、`npm --prefix frontend run check`。本机 npm 为 `C:\Program Files\nodejs\npm.cmd`。
@@ -117,7 +117,7 @@ T-BPS_V02.0D_B30.1.zip
 - **新交付 ZIP 不含系统 JSON 日志、SQL 备份报告、流程校验报告，也不含 release-info.json。不要把这些文件重新加回交付包。**
 - `release-info.json` 单独保存在服务端临时工作目录；登记时复制到 `data/workstation/versions/记录ID/`，与 `release.zip` 并列。准备、补充和删除响应通过 `packaging` 返回信息，通过 `validation` 返回建议。
 - `WorkstationPackageReader` 同时支持新包+私有元数据，以及旧包内元数据/旧版本目录；历史登记 ZIP 不原地重写。
-- 前端代码 `dist.zip`（仅 DFILE、OFILE，可单独上传）原样放在 SQL 包的 `static/dist.zip`，与 `sqls/` 平级，install.sh 不处理；FILEGD、FILEGO 拒绝。SQL 包根目录同时生成 static_install.sh / static_uninstall.sh（FrontendScripts，按用户截图模板，只替换批次 = SqlArchiveNames.batchSuffix；上传同名脚本拒绝）。服务器分组加 FJ/FK 静态服务器1/2（ServerGroupWorkbookService，依据 ReleaseContent.frontend），流程编排在“正向SQL…”阶段前插入“版本部署 › 静态资源部署”，作业名 机房{1,2}节点{1,2}静态资源部署（DeployFlowService）。识别在 ReleasePackService，写入在 PackService.FRONTEND_PATH，测试 FrontendArchiveTest 与 ReleaseMergeTest.mergedSpCarriesTheLatestFrontendDistZip。
+- 前端代码 `dist.zip`（仅 DFILE、OFILE，可单独上传）原样放在 SQL 包的 `static/dist.zip`，与 `sqls/` 平级，install.sh 不处理；FILEGD、FILEGO 拒绝。SQL 包根目录同时生成 static_install.sh / static_uninstall.sh（FrontendScripts，按用户截图模板，只替换批次 = SqlArchiveNames.batchSuffix；上传同名脚本拒绝）。服务器分组加 FJ/FK 静态服务器1/2（ServerGroupWorkbookService，依据 ReleaseContent.frontend），流程编排在“正向SQL…”阶段前插入“版本部署 › 静态资源部署”，作业名 机房{1,2}节点{1,2}静态资源部署（DeployFlowService）。模板里没有建目录和批量作业的文本模块（OFILE）补出的阶段和作业按 DFILE 模板命名（2026-12-15 用户要求）：阶段“前置任务 › 提前建立共享目录”“版本部署 › 批量配置更新”，作业 FJ/FK机房建共享目录、机房{1,2}节点{1,2}参数更新。网关模块仍为“提前建立目录”“批量脚本部署”“FJ批量服务器1作业”。识别在 ReleasePackService，写入在 PackService.FRONTEND_PATH，测试 FrontendArchiveTest 与 ReleaseMergeTest.mergedSpCarriesTheLatestFrontendDistZip。
 - 上传 JAR、T-BPS-DBSE.zip 作为原始制品交付，不能为清理包装目录或日志擅自改写其内部字节。
 
 ## 5. 执行码上传、预览、覆盖与删除
