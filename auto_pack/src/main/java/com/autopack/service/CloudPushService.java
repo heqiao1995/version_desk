@@ -24,6 +24,12 @@ import static com.autopack.service.WorkstationModel.*;
 @Service @RequiredArgsConstructor
 public class CloudPushService {
     static final int MAX_ROWS=5000;
+    /** The 己排期 column listing each task's versions; the workbook used to call it 版本号，改造内容, and the push renames it. */
+    static final String VERSIONS="版本号";
+    static final List<String> VERSION_ALIASES=Arrays.asList("版本号，改造内容","版本号,改造内容");
+    private static final Map<String,String> MODULE_LABELS=new LinkedHashMap<>();
+    static {MODULE_LABELS.put("DFILE","国内FILE");MODULE_LABELS.put("OFILE","海外FILE");MODULE_LABELS.put("FILEGD","国内文件网关");MODULE_LABELS.put("FILEGO","海外文件网关");}
+    private static final java.util.regex.Pattern VERSION_NAME=java.util.regex.Pattern.compile(com.autopack.util.ReleaseVersion.REGEX);
     private final CloudPushSettings settings;
     private final AirScriptClient client;
     private final WorkstationStore store;
@@ -42,6 +48,7 @@ public class CloudPushService {
         Map<String,Object> view=new LinkedHashMap<>();
         view.put("sheet",result.path("sheet").asText());view.put("headerRow",result.path("headerRow").asInt());view.put("records",result.path("records").asInt());
         view.put("missing",mapper.convertValue(result.path("missing"),List.class));
+        view.put("renamed",result.has("renamed")?mapper.convertValue(result.get("renamed"),List.class):Collections.emptyList());
         return view;
     }
 
@@ -53,6 +60,7 @@ public class CloudPushService {
         Map<String,ProductionTask> byId=new HashMap<>();if(ledger!=null)for(ProductionTask task:ledger.getTasks())byId.put(task.getId(),task);
         ObjectNode argv=argv(DocumentSettings.TASKS);argv.put("action","push");argv.put("dryRun",dryRun);
         ArrayNode rows=argv.putArray("rows");List<String> noKey=new ArrayList<>();Set<String> seen=new HashSet<>();
+        Map<String,String> versions=versionText();int withoutVersions=0;
         for(String id:ids) {
             ProductionTask task=byId.get(id);
             if(task==null)throw new IllegalArgumentException("任务已不存在，请刷新页面后重试");
@@ -63,10 +71,12 @@ public class CloudPushService {
                 Object value=TaskWorkbookWriter.cell(TaskEdits.FIELDS[i],values[i]);
                 if(value instanceof Long)row.put(TaskEdits.FIELDS[i],(Long)value);else if(value!=null)row.put(TaskEdits.FIELDS[i],value.toString());
             }
+            String linked=versions.get(TaskEdits.nz(task.getTaskNo()));
+            if(linked!=null)row.put(VERSIONS,linked);else withoutVersions++;
         }
         if(rows.size()==0)throw new IllegalArgumentException("勾选的任务都没有任务编号，无法在文档中定位");
         JsonNode result=call(DocumentSettings.TASKS,argv,dryRun);
-        Map<String,Object> view=summary(result,dryRun);view.put("withoutKey",noKey);
+        Map<String,Object> view=summary(result,dryRun);view.put("withoutKey",noKey);view.put("withoutVersions",withoutVersions);
         if(!dryRun)settings.recordPush(DocumentSettings.TASKS,true,message(view));
         return view;
     }
@@ -80,7 +90,9 @@ public class CloudPushService {
             names.forEach(sheets::add);
             argv.putArray("required").add(ProductionTaskParser.NO).add(ProductionTaskParser.NAME);
             argv.put("key",ProductionTaskParser.NO);
-            ArrayNode columns=argv.putArray("columns");for(String field:TaskEdits.FIELDS)columns.add(field);
+            ArrayNode columns=argv.putArray("columns");for(String field:TaskEdits.FIELDS)columns.add(field);columns.add(VERSIONS);
+            ArrayNode aliases=argv.putObject("aliases").putArray(VERSIONS);VERSION_ALIASES.forEach(aliases::add);
+            argv.put("renameHeaders",true);
             return argv;
         }
         throw new IllegalArgumentException("这份文档暂不支持推送到云文档："+id);
@@ -95,13 +107,49 @@ public class CloudPushService {
         finally{running.unlock();}
     }
 
+    /**
+     * Each task's versions in the version list (voided ones left out), grouped by module like the workbook writes them:
+     * 国内FILE：, then one version per line in version order. Tasks without versions are not in the map.
+     */
+    @SuppressWarnings("unchecked")
+    Map<String,String> versionText() {
+        Map<String,Map<String,List<String>>> byTask=new HashMap<>();
+        for(Map<String,Object> version:store.versions()) {
+            if("voided".equals(version.get("status")))continue;
+            String name=String.valueOf(version.get("version")),module=String.valueOf(version.get("module"));
+            for(Object no:(List<Object>)version.getOrDefault("taskNos",Collections.emptyList()))
+                byTask.computeIfAbsent(String.valueOf(no).trim(),key->new HashMap<>()).computeIfAbsent(module,key->new ArrayList<>()).add(name);
+        }
+        Map<String,String> result=new HashMap<>();
+        for(Map.Entry<String,Map<String,List<String>>> task:byTask.entrySet()) {
+            List<String> lines=new ArrayList<>();
+            List<String> modules=new ArrayList<>(task.getValue().keySet());
+            modules.sort(Comparator.comparingInt(module->{int at=new ArrayList<>(MODULE_LABELS.keySet()).indexOf(module);return at<0?99:at;}));
+            for(String module:modules) {
+                List<String> names=new ArrayList<>(new LinkedHashSet<>(task.getValue().get(module)));names.sort(CloudPushService::compareVersions);
+                lines.add(MODULE_LABELS.getOrDefault(module,module)+"：");lines.addAll(names);
+            }
+            result.put(task.getKey(),String.join("\n",lines));
+        }
+        return result;
+    }
+    /** B before SP before PTF, then by number and sub-number, e.g. B44, B44.1, B44.3, SP16. */
+    static int compareVersions(String a,String b) {
+        java.util.regex.Matcher x=VERSION_NAME.matcher(a),y=VERSION_NAME.matcher(b);
+        if(!x.matches()||!y.matches())return a.compareTo(b);
+        List<String> types=Arrays.asList("B","SP","PTF");
+        int c=Integer.compare(types.indexOf(x.group(2)),types.indexOf(y.group(2)));if(c!=0)return c;
+        c=Integer.compare(Integer.parseInt(x.group(3)),Integer.parseInt(y.group(3)));if(c!=0)return c;
+        return Integer.compare(x.group(4)==null?-1:Integer.parseInt(x.group(4)),y.group(4)==null?-1:Integer.parseInt(y.group(4)));
+    }
+
     @SuppressWarnings("unchecked")
     private Map<String,Object> summary(JsonNode result,boolean dryRun) {
         Map<String,Object> view=new LinkedHashMap<>();
         view.put("dryRun",dryRun);view.put("sheet",result.path("sheet").asText());view.put("headerRow",result.path("headerRow").asInt());
         view.put("updatedRows",result.path("updatedRows").asInt());view.put("updatedCells",result.path("updatedCells").asInt());
         view.put("appendedRows",result.path("appendedRows").asInt());view.put("unchanged",result.path("unchanged").asInt());
-        for(String list:Arrays.asList("missing","updated","appended","skipped","duplicates"))view.put(list,result.has(list)?mapper.convertValue(result.get(list),List.class):Collections.emptyList());
+        for(String list:Arrays.asList("missing","renamed","updated","appended","skipped","duplicates"))view.put(list,result.has(list)?mapper.convertValue(result.get(list),List.class):Collections.emptyList());
         return view;
     }
     private static String message(Map<String,Object> view) {

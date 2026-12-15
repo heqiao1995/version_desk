@@ -232,6 +232,9 @@ DFILE 合并在同名源文件覆盖之后，按实际保留的 SQL 核对文件
 - 文档中找不到的记录追加在最后一条记录下面。下一行有内容（如合计行）时先插入空行，再按最后一条记录所在行复制格式（合并单元格除外）。
 - 日期和批次号写成数字（日期为 Excel 日期数，由单元格格式显示），会被表格识别成数字、日期或公式的文本前面加 `'`，保持为文本。
 - `dryRun` 只计算要做的改动，不写入；`action: ping` 用于“测试连接”。
+- `aliases` 给出列的旧表头名，新名称找不到时按旧名称识别该列；`renameHeaders` 为 true 时，真正推送会把这个表头单元格改成新名称，这是推送唯一会改的表头。
+
+**版本号列**（协议 2 起）：生产任务推送多写一列“版本号”（旧表头“版本号，改造内容”，首次推送改名）。内容由版本发布清单生成：关联该任务编号的未作废版本，按 DFILE、OFILE、FILEGD、FILEGO 分组，组标题为“国内FILE：”“海外FILE：”“国内文件网关：”“海外文件网关：”，组内按 B、SP、PTF 及序号排序，每行一个版本号。原单元格中的说明会被覆盖。没有关联版本的任务不写这一列，结果中的 `withoutVersions` 给出条数。协议从 `versiondesk-push/1` 升为 `versiondesk-push/2`，旧脚本会被拒绝，需在文档中重新粘贴脚本。
 
 **接口**：`GET /api/settings/cloud-push` 读取配置，`PUT /api/settings/cloud-push/{id}` 保存（`link`、`webhook`、`token`；`token` 为空时保留原值，`webhook` 为空时停止推送），`POST /api/settings/cloud-push/{id}/test` 测试连接，`GET /api/settings/cloud-push-script` 取脚本原文，`POST /api/workstation/tasks/push`（`ids`、`dryRun`）推送生产任务。推送只写云文档，不改工作站里的任务和待写回清单；成功或失败的结果记在配置的 `lastPush` 中，试运行不记录。
 

@@ -50,7 +50,7 @@ function run(sheets, argv) {
   const Application = { Worksheets: { get Count() { return sheets.length; }, Item: i => sheets[i - 1] } };
   return new Function('Context', 'Application', source)({ argv }, Application);
 }
-const TASK_ARGV = { protocol: 'versiondesk-push/1', action: 'push', sheets: ['己排期', '已排期'], required: ['任务编号', '任务名称'], key: '任务编号',
+const TASK_ARGV = { protocol: 'versiondesk-push/2', action: 'push', sheets: ['己排期', '已排期'], required: ['任务编号', '任务名称'], key: '任务编号',
   columns: ['批次', '任务编号', '任务名称', 'B包时间', 'SP包时间', '改造内容'] };
 function scheduled() {
   const sheet = new FakeSheet('己排期', [
@@ -69,7 +69,7 @@ test('updates only the cells that differ and leaves empty values, other columns 
     { 批次: 2609, 任务编号: 'M-1', 任务名称: '浏览器改名', B包时间: 46219, 改造内容: '修改参数' },
     { 批次: 2609, 任务编号: ' m-2 ', 任务名称: '核心迭代（二期）', B包时间: 46200, SP包时间: '', 改造内容: '新内容\n第二行' },
   ] });
-  expect(result).toMatchObject({ protocol: 'versiondesk-push/1', sheet: '己排期', headerRow: 1, updatedRows: 1, updatedCells: 3, appendedRows: 0, unchanged: 1, missing: [] });
+  expect(result).toMatchObject({ protocol: 'versiondesk-push/2', sheet: '己排期', headerRow: 1, updatedRows: 1, updatedCells: 3, appendedRows: 0, unchanged: 1, missing: [] });
   expect(result.updated[0]).toMatchObject({ key: ' m-2 ', row: 3 });
   expect(result.updated[0].changes.map(change => change.column)).toEqual(['任务名称', 'B包时间', '改造内容']);
   expect(sheet.row(3)).toEqual([2609, '国内', 'M-2', '核心迭代（二期）', 46200, '', '', '新内容\n第二行']);
@@ -118,6 +118,21 @@ test('does not write into the lower cells of a merged region', () => {
   const result = run([sheet], { ...TASK_ARGV, rows: [{ 任务编号: 'M-2', 任务名称: '乙', 改造内容: '单独' }] });
   expect(result.skipped).toEqual([{ key: 'M-2', row: 3, column: '改造内容', reason: '合并单元格' }]);
   expect(sheet.writes).toEqual([]);
+});
+
+test('an older header name finds the column and is renamed once, only on a real push', () => {
+  const sheet = new FakeSheet('己排期', [['批次', '任务编号', '版本号，改造内容', '任务名称'], [2609, 'M-1', '国内FILE，sql更新P6参数\nT-BPS_V02.0D_B44', '甲'], [2609, 'M-2', '旧说明', '乙']]);
+  const argv = { ...TASK_ARGV, columns: [...TASK_ARGV.columns, '版本号'], aliases: { 版本号: ['版本号，改造内容', '版本号,改造内容'] }, renameHeaders: true,
+    rows: [{ 任务编号: 'M-1', 任务名称: '甲', 版本号: '国内FILE：\nT-BPS_V02.0D_B44\nT-BPS_V02.0D_B44.2' }, { 任务编号: 'M-2', 任务名称: '乙' }] };
+  expect(run([sheet], { ...argv, action: 'ping' }).renamed).toEqual([{ from: '版本号，改造内容', to: '版本号', column: 3 }]);
+  const plan = run([sheet], { ...argv, dryRun: true });
+  expect(plan).toMatchObject({ updatedRows: 1, updatedCells: 1, unchanged: 1, renamed: [{ from: '版本号，改造内容', to: '版本号' }] });
+  expect(sheet.writes).toEqual([]);
+  expect(run([sheet], argv)).toMatchObject({ updatedRows: 1, renamed: [{ to: '版本号' }] });
+  expect(sheet.row(1, 4)).toEqual(['批次', '任务编号', '版本号', '任务名称']);
+  expect(sheet.row(2, 4)[2]).toBe('国内FILE：\nT-BPS_V02.0D_B44\nT-BPS_V02.0D_B44.2');expect(sheet.row(3, 4)[2]).toBe('旧说明');
+  // Afterwards the new header is found directly and nothing is renamed again.
+  expect(run([sheet], { ...argv, dryRun: true })).toMatchObject({ updatedRows: 0, unchanged: 2, renamed: [] });
 });
 
 test('ping checks the sheet and header without writing', () => {

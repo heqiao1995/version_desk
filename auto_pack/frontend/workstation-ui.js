@@ -621,15 +621,17 @@ export function createWorkstationUi({ onSystemSettingsSaved = () => {} } = {}) {
     const lines = [`将推送到云文档“${plan.sheet}”工作表（表头在第 ${plan.headerRow} 行）：`, `· 更新 ${plan.updatedRows} 行，共 ${plan.updatedCells} 个单元格`, `· 追加 ${plan.appendedRows} 行（文档中没有的任务编号）`, `· ${plan.unchanged} 行与文档一致，不写入`];
     for (const row of plan.updated.slice(0, 8)) lines.push(`  第 ${row.row} 行 ${row.key}：${row.changes.map(change => `${change.column}「${change.before || '空'}」→「${change.after}」`).join('；')}`.slice(0, 200));
     if (plan.updated.length > 8) lines.push(`  …… 另有 ${plan.updatedRows - 8} 行`);
+    for (const item of plan.renamed || []) lines.push(`· 表头“${item.from}”改为“${item.to}”`);
     if (plan.missing.length) lines.push(`文档表头中没有这些列，不会写入：${plan.missing.join('、')}`);
+    if (plan.withoutVersions) lines.push(`${plan.withoutVersions} 条任务在版本发布清单中没有关联版本，版本号单元格保持原样。`);
     if (plan.withoutKey.length) lines.push(`${plan.withoutKey.length} 条任务没有任务编号，不推送。`);
     if (plan.duplicates.length) lines.push(`文档中有重复的任务编号：${plan.duplicates.map(item => item.key).join('、')}，按出现顺序对应。`);
     if (plan.skipped.length) lines.push(`${plan.skipped.length} 个单元格处于合并单元格中，不写入。`);
-    if (!plan.updatedRows && !plan.appendedRows) { notice(`云文档“${plan.sheet}”与这 ${ids.length} 条任务一致，没有需要推送的内容。`);return; }
-    lines.push('', '只改上面列出的单元格，不改工作表、表头和格式；文档中多出的行保持不变。确认推送吗？');
+    if (!plan.updatedRows && !plan.appendedRows && !(plan.renamed || []).length) { notice(`云文档“${plan.sheet}”与这 ${ids.length} 条任务一致，没有需要推送的内容。`);return; }
+    lines.push('', `只改上面列出的单元格${(plan.renamed || []).length ? '和表头' : ''}，不改工作表和格式；文档中多出的行保持不变。确认推送吗？`);
     if (!window.confirm(lines.join('\n'))) return;
     const result = await api('/api/workstation/tasks/push', { method: 'POST', body: JSON.stringify({ ids, dryRun: false }) });
-    notice(`已推送到云文档“${result.sheet}”：更新 ${result.updatedRows} 行（${result.updatedCells} 个单元格），追加 ${result.appendedRows} 行。`);
+    notice(`已推送到云文档“${result.sheet}”：更新 ${result.updatedRows} 行（${result.updatedCells} 个单元格），追加 ${result.appendedRows} 行${(result.renamed || []).length ? `，表头“${result.renamed.map(item => item.from).join('、')}”已改为“${result.renamed.map(item => item.to).join('、')}”` : ''}。`);
   }
   const taskBulk = attachBulkTools($('task-bulk'), {
     label: '生产任务', keyHeader: '任务编号', fields: taskFields, push: records => pushTasks(records),
@@ -779,7 +781,8 @@ export function createWorkstationUi({ onSystemSettingsSaved = () => {} } = {}) {
       state.cloudPush = state.cloudPush.map(item => (item.id === doc.id ? saved : item));renderDocuments();notice(saved.configured ? `${doc.name}的推送配置已保存，可以点“测试连接”核对。` : `${doc.name}已停止推送到云文档。`);
     }, `保存 ${doc.name} 推送配置`), button('测试连接', async () => {
       const result = await api(`/api/settings/cloud-push/${encodeURIComponent(doc.id)}/test`, { method: 'POST' });
-      notice(`连接正常：找到“${result.sheet}”工作表，表头在第 ${result.headerRow} 行，现有 ${result.records} 条记录。${result.missing.length ? `表头中没有这些列，推送时不会写入：${result.missing.join('、')}。` : ''}测试不写入文档。`);
+      const renames = (result.renamed || []).map(item => `“${item.from}”`).join('、');
+      notice(`连接正常：找到“${result.sheet}”工作表，表头在第 ${result.headerRow} 行，现有 ${result.records} 条记录。${result.missing.length ? `表头中没有这些列，推送时不会写入：${result.missing.join('、')}。` : ''}${renames ? `第一次推送时会把表头${renames}改为“版本号”。` : ''}测试不写入文档。`);
     }, `测试 ${doc.name} 云文档连接`), button('复制推送脚本', async () => {
       const response = await fetch('/api/settings/cloud-push-script');if (!response.ok) throw new Error('读取推送脚本失败');
       const text = await response.text();

@@ -18,7 +18,7 @@ import java.net.URL;
  */
 @Component
 public class AirScriptClient {
-    static final String PROTOCOL="versiondesk-push/1";
+    static final String PROTOCOL="versiondesk-push/2";
     private static final int CONNECT_MS=15_000,READ_MS=180_000;
     private final ObjectMapper mapper;
     public AirScriptClient(ObjectMapper mapper){this.mapper=mapper;}

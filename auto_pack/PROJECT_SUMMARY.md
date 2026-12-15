@@ -61,7 +61,7 @@ cmd /c '.\mvnw.cmd -o -q "-Dmaven.repo.local=D:/git repo/auto_pack/.m2/repositor
   '--autopack.workstation-directory=D:/git repo/auto_pack/data/workstation'
 ```
 
-- 本次启动日志：`target/service-start-cloudpush-20261215223223.log`（2026-12-15 22:32 启动，PID 21804；生产任务推送到云文档之后）。其他旧日志不能代替当前进程日志。
+- 本次启动日志：`target/service-start-versions-20261215233157.log`（2026-12-15 23:32 启动，PID 12164；推送协议升为 versiondesk-push/2、生产任务推送增加“版本号”列之后，文档中的脚本须重新粘贴）。其他旧日志不能代替当前进程日志。
 - Windows 正在运行的 JAR 可能阻止 Maven repackage 替换文件；需要重新打包时，核对并停止本项目进程后构建，再启动并验证页面。
 - 不要递归删除整个 `target`，其中包含测试工具依赖、历史检查结果；也不要删除 `.m2`、`data/workstation` 或用户交付文件。
 - 前端开发验证：`npm --prefix frontend test -- --watch=false`、`npm --prefix frontend run check`。本机 npm 为 `C:\Program Files\nodejs\npm.cmd`。

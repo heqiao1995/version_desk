@@ -4,8 +4,9 @@
 // - 按关键列找到行，只改值不同的单元格；空值不清空单元格。
 // - 文档里找不到的记录追加到数据区末尾，格式照抄最后一条记录所在行（合并单元格除外）。
 // - dryRun 为 true 时只返回将要做的改动，不写入。
+// - aliases 里列出的旧表头也能认出对应列；renameHeaders 为 true 时把旧表头改成新名称（只改这一个表头单元格）。
 // 请不要修改本脚本；VersionDesk 升级时会提示重新粘贴。
-const PROTOCOL = 'versiondesk-push/1';
+const PROTOCOL = 'versiondesk-push/2';
 const HEADER_ROWS = 10;
 const DETAIL_LIMIT = 200;
 
@@ -35,14 +36,22 @@ function bounds(sheet) {
 function cell(sheet, row, column) { return sheet.Cells.Item(row, column); }
 
 /** The first row (within the top rows) holding every required header; header text is compared without spaces. */
-function findHeader(sheet, required, lastColumn) {
+function findHeader(sheet, required, lastColumn, aliases) {
   for (let row = 1; row <= HEADER_ROWS; row++) {
-    const columns = {};
+    const found = {};
     for (let column = 1; column <= lastColumn; column++) {
       const name = headerOf(cell(sheet, row, column).Value2);
-      if (name && !(name in columns)) columns[name] = column;
+      if (name && !(name in found)) found[name] = column;
     }
-    if (required.every(name => headerOf(name) in columns)) return { row, columns };
+    // A column is found by its name or, failing that, by one of its older names.
+    const columns = {}, via = {};
+    for (const [name, column] of Object.entries(found)) columns[name] = column;
+    for (const [name, older] of Object.entries(aliases || {})) {
+      if (headerOf(name) in found) continue;
+      const alias = (older || []).find(item => headerOf(item) in found);
+      if (alias) { columns[headerOf(name)] = found[headerOf(alias)];via[headerOf(name)] = { from: text(alias), to: text(name), column: found[headerOf(alias)] }; }
+    }
+    if (required.every(name => headerOf(name) in columns)) return { row, columns, via };
   }
   return null;
 }
@@ -73,7 +82,7 @@ function main() {
   const sheetNames = found.all.slice(0, 50).map(item => text(item.Name));
   if (!found.sheet) return { protocol: PROTOCOL, error: `文档中没有“${(argv.sheets || []).join('”或“')}”工作表`, sheets: sheetNames };
   const sheet = found.sheet, range = bounds(sheet);
-  const required = argv.required || [], header = findHeader(sheet, required, range.lastColumn);
+  const required = argv.required || [], header = findHeader(sheet, required, range.lastColumn, argv.aliases);
   if (!header) return { protocol: PROTOCOL, error: `“${sheet.Name}”工作表前 ${HEADER_ROWS} 行中找不到同时包含“${required.join('”“')}”的表头`, sheets: sheetNames };
   const keyColumn = header.columns[headerOf(argv.key)];
   if (!keyColumn) return { protocol: PROTOCOL, error: `“${sheet.Name}”工作表的表头中没有关键列“${argv.key}”` };
@@ -91,11 +100,14 @@ function main() {
     if (!index.has(key)) index.set(key, []);
     index.get(key).push(row);
   }
-  const base = { protocol: PROTOCOL, sheet: text(sheet.Name), headerRow: header.row, missing, dryRun: Boolean(argv.dryRun) };
+  const renamed = argv.renameHeaders ? columns.map(name => header.via[headerOf(name)]).filter(Boolean) : [];
+  const base = { protocol: PROTOCOL, sheet: text(sheet.Name), headerRow: header.row, missing, renamed, dryRun: Boolean(argv.dryRun) };
   if (argv.action === 'ping') return { ...base, records: [...index.values()].reduce((sum, rows) => sum + rows.length, 0), sheets: sheetNames };
   if (argv.action !== 'push') return { protocol: PROTOCOL, error: `不支持的操作：${argv.action}` };
 
-  const dryRun = Boolean(argv.dryRun), template = lastData > header.row ? lastData : 0, seen = new Map();
+  const dryRun = Boolean(argv.dryRun);
+  if (!dryRun) for (const item of renamed) cell(sheet, header.row, item.column).Value2 = item.to;
+  const template = lastData > header.row ? lastData : 0, seen = new Map();
   const updated = [], appended = [], skipped = [];
   let unchanged = 0, updatedCells = 0, updatedRows = 0, appendedRows = 0, next = lastData;
   for (const record of argv.rows || []) {
