@@ -62,6 +62,18 @@ class ReleaseMergeTest {
         } finally {mvc.perform(delete("/api/release/prepared/"+merged.get("token").asText()));}
     }
 
+    @Test void mergedSpCarriesTheLatestFrontendDistZip() throws Exception {
+        String first=register("T-BPS_V02.0D_B85","2705批次",ExecutionArchiveReaderTest.zip("a.sql","SELECT :one;","dist.zip","frontend-old"));
+        String second=register("T-BPS_V02.0D_B85.1","2705批次",ExecutionArchiveReaderTest.zip("b.sql","SELECT :two;"),loose("dist.zip","frontend-new"));
+        mvc.perform(put("/api/workstation/versions/"+second+"/relation").contentType("application/json").content("{\"relation\":\"increment\"}")).andExpect(status().isOk());
+        JsonNode merged=mapper.readTree(merge("T-BPS_V02.0D_SP85",first,second).andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray());
+        try {
+            Map<String,byte[]> sql=ZipTestUtils.entries(ZipTestUtils.prepared(mvc,merged).get("exe/script/version_sql_2705批次.zip"));
+            assertEquals("frontend-new",new String(sql.get("static/dist.zip"),StandardCharsets.UTF_8));
+            assertTrue(sql.containsKey("sqls/03_sql_dml/a.sql")||sql.keySet().stream().anyMatch(name->name.endsWith("/a.sql")));
+        } finally {mvc.perform(delete("/api/release/prepared/"+merged.get("token").asText()));}
+    }
+
     @Test void mergeRejectsWrongTargetMixedBatchesAndUnknownVersions() throws Exception {
         String a=register("T-BPS_V02.0D_B78","2701批次",ExecutionArchiveReaderTest.zip("a.sql","SELECT :one;"));
         String b=register("T-BPS_V02.0D_B79","2702批次",ExecutionArchiveReaderTest.zip("b.sql","SELECT :two;"));

@@ -13,6 +13,8 @@ public class ReleaseContent {
     List<String> sqlFiles;
     Map<String, String> shells;
     List<TsfModuleType> components;
+    /** dist.zip is delivered, so static_install.sh / static_uninstall.sh run on the static server groups. */
+    boolean frontend;
     public boolean hasTsf() { return !components.isEmpty(); }
     public boolean isGateway() { return version.getModuleEnglishName().startsWith("FILEG"); }
     public String groupPrefix() {

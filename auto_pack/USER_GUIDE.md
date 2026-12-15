@@ -48,7 +48,7 @@
 
 | 位置 | 内容 |
 | --- | --- |
-| `exe/script/` | SQL 与 Shell 脚本包。SQL 按 DDL/DML 放置，`install.sh` 由系统生成。可解析的 SQL 变更按规则生成备份及回退脚本 |
+| `exe/script/` | SQL 与 Shell 脚本包。SQL 按 DDL/DML 放置，`install.sh` 由系统生成。可解析的 SQL 变更按规则生成备份及回退脚本。DFILE、OFILE 上传的前端代码 `dist.zip` 原样放在包内 `static/dist.zip`，并在包的根目录生成按批次填写的 `static_install.sh`、`static_uninstall.sh`，服务器分组和流程编排随之增加静态服务器及“静态资源部署”阶段。可以只上传 dist.zip |
 | `exe/` | 有组件时在此目录下直接生成 `{时间}_T-BPS_{英文模块名}_tsf.zip`，包内是组件目录及清单 |
 | `exe/deployflow/` | 自动生成或手工上传的流程编排 XLSX |
 | `exe/param/参数配置/` | 上传配置时生成对应的文件级或应用级配置交付物 |

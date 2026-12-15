@@ -132,7 +132,9 @@ JSON 接口使用 Content-Type: application/json；完整版本上传接口使�
 
 ### 执行码上传、追加与覆盖
 
-“03 执行码”只有一个上传入口，可多选、可多次追加 ZIP 或单独的 `.sql`、`.sh`、`.jar`，不再要求先上传 ZIP。首次选择时，若第一个文件是普通 ZIP，则作为主 ZIP（`executionArchive`），其余文件按顺序作为补充；否则全部作为补充，在空的基础上合并（此时 `/api/release/prepare` 可不带 `executionArchive`，`sourceArchive` 记为 null）。之后再选择的文件一律追加。直接补充名为 `T-BPS-DBSE.zip` 的文件时按批处理组件制品交付，其他 ZIP 按执行码压缩包解析。普通 ZIP 内部仍不允许重复文件名、不安全路径、符号链接或未知类型文件。
+“03 执行码”只有一个上传入口，可多选、可多次追加 ZIP 或单独的 `.sql`、`.sh`、`.jar`，不再要求先上传 ZIP。首次选择时，若第一个文件是普通 ZIP，则作为主 ZIP（`executionArchive`），其余文件按顺序作为补充；否则全部作为补充，在空的基础上合并（此时 `/api/release/prepare` 可不带 `executionArchive`，`sourceArchive` 记为 null）。之后再选择的文件一律追加。直接补充名为 `T-BPS-DBSE.zip` 的文件时按批处理组件制品交付；名为 `dist.zip` 的文件是版本的前端代码，其他 ZIP 按执行码压缩包解析。
+
+前端代码只适用于 DFILE、OFILE：上传打好的 `dist.zip`（直接选择，或放在执行码 ZIP 的任意目录下），系统不展开，原样放进 SQL 包的 `static/dist.zip`，与 `sqls/` 平级；install.sh 不处理它。系统同时在 SQL 包根目录生成 `static_install.sh`（备份 `/appuser/web-front/bps/dist.zip` 到 `/appuser/install_backup/{批次}_backup/dist.zip_{批次}_backup`，再复制并解压新包）和 `static_uninstall.sh`（恢复备份并解压），在 SQL 包根目录执行；批次与 `version_sql_{批次}.zip` 相同，含空格等特殊字符时路径加单引号。用户不能上传同名脚本。脚本服务器分组表增加 `T-BPS_D-FILE_FJ静态服务器1/2`、`…FK静态服务器1/2`（OFILE 为 `T-BPS_O-FILE_`），正向 `sh static_install.sh`、回退 `sh static_uninstall.sh`；流程编排在正向 SQL 部署（OFILE 为正向SQL安装）之前增加“版本部署 › 静态资源部署”阶段，作业为机房1节点1至机房2节点2静态资源部署。可以只上传 dist.zip，此时仍生成 SQL 包（含 `sqls/install.sh`、两个前端脚本与 `static/dist.zip`）。FILEGD、FILEGO 上传 dist.zip 返回 400；单个 dist.zip 不能为空、不超过 100 MB。合并 SP 时取版本顺序中最后一份 dist.zip。普通 ZIP 内部仍不允许重复文件名、不安全路径、符号链接或未知类型文件。
 
 主 ZIP 与各次补充按页面列表顺序合并，依据文件名（忽略目录和大小写）识别同一文件，后上传的覆盖之前的内容，其他文件保留。已有 SQL 的执行位置保持不变，新增 SQL 放到后面；安装脚本仍由系统重新生成。JAR 的模块归属仍须与版本匹配，制品输出名称使用模块规范名称。
 
@@ -280,6 +282,8 @@ install.sh 使用 Bash，按要求使用 sqls/... 相对路径，不生成 AUTOP
 | 02.1H | 海外文件网关 | go_dbhost / go_db_port / go_dbname / go_db_user / go_db_passwd | 明文 | Base64 解码 |
 
 02.0D 会 source /appuser/batch-dbse/ap/config/bpsBIConfig.Conf；02.0H 会 source /appuser/batch-dbse/ap/config/custom_init_Params.Conf。所有模块都会 source /etc/profile。
+
+02.0D、02.0H 的数据库五参数由发布平台后台维护：install.sh 等脚本照常使用，但红字客户化参数表和脚本服务器分组的“引用环境变量”页不再列出。网关模块的数据库参数仍然列出。
 
 变量支持 :name 和 :'name'，名称需符合 [A-Za-z_][A-Za-z0-9_]*，重复变量按首次出现去重。跳过注释、字符串、双引号标识符、美元引用正文及 :: 类型转换；保留 ftp_host、ftp_port 等业务变量。数据库变量按当前模块完整名称匹配过滤，保留原有 gd_db_user 例外：SQL 中引用时仍通过 -v 传入。
 

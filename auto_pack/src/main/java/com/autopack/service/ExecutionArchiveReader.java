@@ -20,6 +20,9 @@ public class ExecutionArchiveReader {
     public static final long MAX_EXPANDED_BYTES = 1024L * 1024 * 1024;
     public static final long MAX_TEXT_BYTES = 50L * 1024 * 1024;
     public static final int MAX_ENTRIES = 2000;
+    /** Front-end build, delivered as-is in the SQL archive under static/; never expanded. */
+    public static final String FRONTEND_ARCHIVE = "dist.zip";
+    public static final long MAX_FRONTEND_BYTES = 100L * 1024 * 1024;
     private static final Charset GBK = Charset.forName("GBK");
 
     @Value
@@ -71,7 +74,7 @@ public class ExecutionArchiveReader {
         String name=upload.getOriginalFilename();
         com.autopack.util.RequestChecks.fileName(name,"补充文件名");
         String lower=name.toLowerCase(Locale.ROOT);
-        if(!lower.endsWith(".sql")&&!lower.endsWith(".sh")&&!lower.endsWith(".jar")&&!lower.equals("t-bps-dbse.zip"))
+        if(!lower.endsWith(".sql")&&!lower.endsWith(".sh")&&!lower.endsWith(".jar")&&!lower.equals("t-bps-dbse.zip")&&!lower.equals(FRONTEND_ARCHIVE))
             throw new IllegalArgumentException("补充内容仅支持 ZIP、SQL、Shell 和 JAR");
         if(upload.getSize()>MAX_UPLOAD_BYTES)throw new IllegalArgumentException("单个补充文件不能超过 500 MB");
         boolean text=text(name);budget.entry();budget.file(name);budget.check(upload.getSize(),text);

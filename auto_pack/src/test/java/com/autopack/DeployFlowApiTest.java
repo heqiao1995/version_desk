@@ -111,7 +111,8 @@ class DeployFlowApiTest {
         assertEquals(2,server.rows("服务器分组",10).stream().filter(row->row.get(2).contains("建目录服务器")).count());
         assertEquals(4,server.rows("服务器分组",10).stream().filter(row->row.get(6).equals("sh batch_install.sh")&&row.get(7).equals("sh batch_uninstall.sh")).count());
         assertTrue(server.rows("引用环境变量",4).stream().anyMatch(row->row.get(2).endsWith("_指令服务器")&&row.get(3).equals("record_id")));
-        assertEquals(5,server.rows("引用环境变量",4).stream().filter(row->row.get(2).endsWith("_备份服务器")&&row.get(3).startsWith("TBPSH_BATCH_GAUSS_")).count());
+        assertEquals(0,server.rows("引用环境变量",4).stream().filter(row->row.get(3).startsWith("TBPSH_BATCH_GAUSS_")).count());
+        assertTrue(server.rows("引用环境变量",4).stream().anyMatch(row->row.get(2).endsWith("_指令服务器")&&row.get(3).equals("sql_backup_dir")));
         assertEquals(0,report(zip,"02.0H").get("errors").size());
     }
 

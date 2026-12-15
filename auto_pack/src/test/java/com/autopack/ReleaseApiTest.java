@@ -24,7 +24,7 @@ class ReleaseApiTest {
     @Autowired ObjectMapper mapper;
 
     @Test
-    void fixedTextDatabaseNamesMatchInstallAndBothParameterWorkbooks() throws Exception {
+    void textModuleDatabaseNamesStayInInstallButAreLeftOutOfBothParameterWorkbooks() throws Exception {
         for(String[] module:new String[][]{{"02.0D","DFILE","TBPSD_BATCH_GAUSS_"},{"02.0H","OFILE","TBPSH_BATCH_GAUSS_"}}) {
             String version="T-BPS_V"+module[0]+"_PTF30.1",prefix=module[2];
             Set<String> database=new LinkedHashSet<>();
@@ -44,18 +44,17 @@ class ReleaseApiTest {
             assertFalse(install.contains("${"+prefix+"PASS}"));
             assertFalse(install.contains("-v "+prefix+"PASSWORD="));
             XlsxWorkbook customer=new XlsxWorkbook(release.get(root+"reldoc/环境参数_T-BPS_"+module[1]+"_T3_红字客户化.xlsx"));
-            Set<String> customerDatabase=new LinkedHashSet<>();
-            for(XlsxWorkbook.Row row:customer.rows(customer.sheetNames().get(1),7)) if(row.get(2).startsWith(prefix)) {
-                customerDatabase.add(row.get(2));
-                if(row.get(2).equals(prefix+"PASSWORD")) {assertEquals("是",row.get(4));assertTrue(row.get(5).contains("密码"));}
-            }
-            assertEquals(database,customerDatabase);
+            // The five database parameters are maintained in the deployment platform: no customer value and no reference.
+            Set<String> customerKeys=new LinkedHashSet<>();
+            for(XlsxWorkbook.Row row:customer.rows(customer.sheetNames().get(1),7)) customerKeys.add(row.get(2));
+            assertTrue(customerKeys.contains("record_id"),customerKeys.toString());
+            assertFalse(customerKeys.stream().anyMatch(key->key.startsWith(prefix)),customerKeys.toString());
             String serverPath=release.keySet().stream().filter(name->name.contains("reldoc/脚本服务器分组__")).findFirst().get();
             XlsxWorkbook server=new XlsxWorkbook(release.get(serverPath));
             for(String role:Arrays.asList("指令服务器","备份服务器")) {
                 Set<String> actual=new LinkedHashSet<>();
                 for(XlsxWorkbook.Row row:server.rows("引用环境变量",4)) if(row.get(2).endsWith("_"+role)&&row.get(3).startsWith(prefix)) actual.add(row.get(3));
-                assertEquals(database,actual,role);
+                assertEquals(Collections.emptySet(),actual,role);
             }
         }
     }
@@ -73,6 +72,16 @@ class ReleaseApiTest {
     }
 
     @Test
+    void gatewayDatabaseParametersAreStillReferencedAndCollected() throws Exception {
+        byte[] input=ExecutionArchiveReaderTest.zip("a.sql","SELECT :record_id;","pre_install.sh","echo ${gd_dbhost} ${gd_db_passwd}");
+        Map<String,byte[]> release=ZipTestUtils.prepare(mvc,mapper,multipart("/api/release/prepare").file(ExecutionArchiveReaderTest.upload(input))
+                .param("version","T-BPS_V02.1D_B30").param("batchNo","2612").param("environment","T3"));
+        assertTrue(ZipTestUtils.metadata(release).get("customerParameters").toString().contains("gd_db_passwd"));
+        XlsxWorkbook server=new XlsxWorkbook(release.entrySet().stream().filter(e->e.getKey().contains("reldoc/脚本服务器分组__")).findFirst().get().getValue());
+        assertTrue(server.rows("引用环境变量",4).stream().anyMatch(row->row.get(2).endsWith("_备份服务器")&&row.get(3).equals("gd_dbhost")));
+    }
+
+    @Test
     void workbookUsesDeliveredShellsInsteadOfReplacedInputInstall() throws Exception {
         byte[] input = ExecutionArchiveReaderTest.zip("params.sql", "UPDATE demo SET a=:ftp_password, id=:record_id;",
                 "pre_install.sh", "local_path=/tmp\necho ${ftp_host} ${local_path}\n# ${comment_only}\n",
@@ -81,8 +90,7 @@ class ReleaseApiTest {
                 .param("version", "T-BPS_V02.0D_B30").param("batchNo", "2611").param("environment", "T3"));
         JsonNode manifest = ZipTestUtils.metadata(entries);
         String params = manifest.get("customerParameters").toString();
-        assertTrue(params.contains("TBPSD_BATCH_GAUSS_HOST"));
-        assertTrue(params.contains("TBPSD_BATCH_GAUSS_PASSWORD"));
+        assertFalse(params.contains("TBPSD_BATCH_GAUSS_"));
         assertTrue(params.contains("ftp_password"));
         assertTrue(params.contains("record_id"));
         assertTrue(params.contains("ftp_host"));

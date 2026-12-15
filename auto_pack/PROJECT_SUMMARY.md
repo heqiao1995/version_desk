@@ -8,7 +8,7 @@
 - 项目目标：版本工作站（VersionDesk），提供版本打包、版本发布清单、版本合并和生产接口汇总维护。
 - 版本交付支持用已登记的 B 版（含补充版）或系统合并的 SP 作为基准，与上传的完整交付 ZIP 比对后逐文件选用并生成下载包，也可核对补充 B 版和上一有效版本的差异。此前已接入功能测试版本的接口更新与作废、SP 合并冲突校验，以及生产任务改批后的已发布版本提醒。操作步骤见《用户手册》第 2 至 4 节。
 - 8080 服务的进程号记录在 `target/service.pid`。停进程前先核对 8080 监听进程的命令行包含 `versiondesk-1.0.0-SNAPSHOT.jar`。
-- git：分支 `feature/versiondesk`，最后一次提交 b0ac809；此后的所有改动（含新文件 Gateway*.java、frontend/gateway-ui.js、frontend/table-columns.js、对应测试和 tools 脚本）**都没有提交**。用户要求时才提交或推送。
+- git：分支 `feature/versiondesk`，仓库根目录是上一级 `D:\git repo`（含其他项目），提交时只添加 `auto_pack/` 下的文件。2026-12-15 已提交到 35556d9（含截至 12-11 的全部功能），尚未推送。用户要求时才提交或推送。`outputs/`、`.ppt-work/`、`.media-work/`、`examples/generated/` 已加入 .gitignore。
 - 用户的固定要求：用中文回复；测试全部通过后直接停 8080、重新打包、重启，不用再问；测试不通过不能部署。
 - 运行 JAR：`target/versiondesk-1.0.0-SNAPSHOT.jar`。
 - 注意：本机服务进程曾几次在没有关闭日志的情况下消失（2026-12-07、12-08），原因未查明。操作前先确认 8080 是否在监听。
@@ -59,7 +59,7 @@ cmd /c '.\mvnw.cmd -o -q "-Dmaven.repo.local=D:/git repo/auto_pack/.m2/repositor
   '--autopack.workstation-directory=D:/git repo/auto_pack/data/workstation'
 ```
 
-- 本次启动日志：`target/service-restart-20261207-batch4.log`。其他旧日志不能代替当前进程日志。
+- 本次启动日志：`target/service-start-dbparams-20261215171716.log`（2026-12-15 17:17 启动，DFILE/OFILE 数据库参数不再引用后）。其他旧日志不能代替当前进程日志。
 - Windows 正在运行的 JAR 可能阻止 Maven repackage 替换文件；需要重新打包时，核对并停止本项目进程后构建，再启动并验证页面。
 - 不要递归删除整个 `target`，其中包含测试工具依赖、历史检查结果；也不要删除 `.m2`、`data/workstation` 或用户交付文件。
 - 前端开发验证：`npm --prefix frontend test -- --watch=false`、`npm --prefix frontend run check`。本机 npm 为 `C:\Program Files\nodejs\npm.cmd`。
@@ -117,6 +117,7 @@ T-BPS_V02.0D_B30.1.zip
 - **新交付 ZIP 不含系统 JSON 日志、SQL 备份报告、流程校验报告，也不含 release-info.json。不要把这些文件重新加回交付包。**
 - `release-info.json` 单独保存在服务端临时工作目录；登记时复制到 `data/workstation/versions/记录ID/`，与 `release.zip` 并列。准备、补充和删除响应通过 `packaging` 返回信息，通过 `validation` 返回建议。
 - `WorkstationPackageReader` 同时支持新包+私有元数据，以及旧包内元数据/旧版本目录；历史登记 ZIP 不原地重写。
+- 前端代码 `dist.zip`（仅 DFILE、OFILE，可单独上传）原样放在 SQL 包的 `static/dist.zip`，与 `sqls/` 平级，install.sh 不处理；FILEGD、FILEGO 拒绝。SQL 包根目录同时生成 static_install.sh / static_uninstall.sh（FrontendScripts，按用户截图模板，只替换批次 = SqlArchiveNames.batchSuffix；上传同名脚本拒绝）。服务器分组加 FJ/FK 静态服务器1/2（ServerGroupWorkbookService，依据 ReleaseContent.frontend），流程编排在“正向SQL…”阶段前插入“版本部署 › 静态资源部署”，作业名 机房{1,2}节点{1,2}静态资源部署（DeployFlowService）。识别在 ReleasePackService，写入在 PackService.FRONTEND_PATH，测试 FrontendArchiveTest 与 ReleaseMergeTest.mergedSpCarriesTheLatestFrontendDistZip。
 - 上传 JAR、T-BPS-DBSE.zip 作为原始制品交付，不能为清理包装目录或日志擅自改写其内部字节。
 
 ## 5. 执行码上传、预览、覆盖与删除
@@ -168,7 +169,7 @@ T-BPS_V02.0D_B30.1.zip
 
 ### 客户化参数表
 
-- 扫描最终生成和随包 Shell 中的 `${参数名}`，去重，排除注释和已赋值局部变量；包含数据库连接参数。
+- 扫描最终生成和随包 Shell 中的 `${参数名}`，去重，排除注释和已赋值局部变量。网关模块包含数据库连接参数；DFILE、OFILE 的数据库五参数已在发布平台后台维护，2026-12-15 起不再列入（ModuleType.backendDatabaseParameters）。install.sh 仍照常使用这些变量。
 - 参数 VALUE 留空，密码类参数（pass/password/passwd/pwd 等）隐藏标记为“是”，其余为“否”。
 - 备注优先沿用附件同名中文说明，新变量按名称翻译，无法确认业务含义保留缩写并标待确认。
 - 填写说明沿原模板，标红列沿附件，不得使用模板中的历史 VALUE。
@@ -180,7 +181,7 @@ T-BPS_V02.0D_B30.1.zip
 - DFILE/OFILE 只有含 TSF 时才有启停服务器，沿用户提供的 support.sh / encryption.sh 命令；FILEGD/FILEGO 没有独立启停服务器，停服通过 SQL、安装后自启动。
 - 实际执行 mkdir 的建目录脚本需 FJ、FK 两节点运行，无回退（注释、引号内文字不算）；其他普通脚本分 FJ1/FJ2/FK1/FK2 四个批量服务器，识别成对回退脚本，缺失则 #echo。
 - sheet1 填写说明保留原样；服务器 IP 表分组与作业分组去重一致。
-- 最后一张“引用环境变量”表保留数据库五参数，归属实际使用的指令/备份服务器；不要再按早期要求将其删除。
+- 最后一张“引用环境变量”表：网关模块保留数据库五参数，归属实际使用的指令/备份服务器。DFILE、OFILE 的五参数在后台维护，用户 2026-12-15 要求不再引用（此前曾要求保留，以本条为准）；备份服务器因此可能没有引用行。
 
 ### 流程编排
 

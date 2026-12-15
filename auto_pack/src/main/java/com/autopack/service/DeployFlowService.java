@@ -17,6 +17,8 @@ import static com.autopack.service.DeployFlowTemplateService.*;
 public class DeployFlowService {
     private final DeployFlowTemplateService templates;
     private final DeployFlowValidator validator;
+    static final String FRONTEND_STAGE="静态资源部署";
+    private static final java.util.regex.Pattern STATIC_SERVER=java.util.regex.Pattern.compile("(F[JK])静态服务器([12])");
 
     public Result create(ReleaseContent content, ServerGroupWorkbookService.Plan groups, MultipartFile manual) throws IOException {
         return create(content,groups,manual,Collections.emptySet());
@@ -54,11 +56,17 @@ public class DeployFlowService {
         }
         for(String group:groups.getGroups()) if(!presentGroups.contains(group)) {
             String suffix=group.substring(content.groupPrefix().length());
-            String stage=suffix.contains("建目录")?"提前建立目录":suffix.contains("批量")?"批量脚本部署":suffix.equals("备份服务器")?"安装前备份":"SQL安装";
+            java.util.regex.Matcher staticServer=STATIC_SERVER.matcher(suffix);
+            boolean frontend=staticServer.matches();
+            String stage=frontend?FRONTEND_STAGE:suffix.contains("建目录")?"提前建立目录":suffix.contains("批量")?"批量脚本部署":suffix.equals("备份服务器")?"安装前备份":"SQL安装";
             if(stages.stream().noneMatch(row->row.get(1).equals(stage))) {
                 List<String> added=Arrays.asList(stage.equals("提前建立目录")||stage.equals("安装前备份")?"前置任务":"版本部署",stage);
                 int insert=0;
-                if(added.get(0).equals("前置任务")) {
+                if(frontend) {
+                    // The front-end is installed right before the forward SQL deployment.
+                    while(insert<stages.size() && !stages.get(insert).get(1).startsWith("正向SQL")) insert++;
+                    if(insert==stages.size()) { insert=0; while(insert<stages.size() && !Arrays.asList("版本部署","应用启动","后置任务","技术验证").contains(stages.get(insert).get(0))) insert++; }
+                } else if(added.get(0).equals("前置任务")) {
                     while(insert<stages.size() && stages.get(insert).get(0).equals("前置任务")) insert++;
                 } else {
                     // Deploy ordinary scripts after all existing backup phases, before version deployment.
@@ -66,7 +74,7 @@ public class DeployFlowService {
                 }
                 stages.add(insert,added);
             }
-            String jobName=suffix+"作业";
+            String jobName=frontend?"机房"+(staticServer.group(1).equals("FJ")?"1":"2")+"节点"+staticServer.group(2)+FRONTEND_STAGE:suffix+"作业";
             generatedJobs.add(Arrays.asList(stage,"脚本",jobName));
             generatedScripts.add(Arrays.asList(jobName,group,isLifecycle(group)?"":"version_sql"));
         }

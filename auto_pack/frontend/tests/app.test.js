@@ -84,6 +84,22 @@ async function prepareUpload(fetchImpl) {
   return requests[0];
 }
 
+test('a selected dist.zip is sent as a loose file, not as the main execution archive', async () => {
+  startApp(url => {
+    if (url.startsWith('/api/version/parse')) return Promise.resolve(json(info(VERSION)));
+    if (url.startsWith('/api/configuration/catalog')) return Promise.resolve(json(catalog));
+    return Promise.resolve(json({}));
+  });
+  type(VERSION);await wait(450);await wait(10);
+  $('batchNo').value = '2612';$('batchNo').dispatchEvent(new Event('input'));
+  Object.defineProperty($('code-file'), 'files', { configurable: true, value: [new File(['zip'], 'dist.zip')] });
+  $('code-file').dispatchEvent(new Event('change'));
+  await wait(450);
+  const body = requests[0].body;
+  expect(body.has('executionArchive')).toBe(false);
+  expect(body.getAll('supplements').map(file => file.name)).toEqual(['dist.zip']);
+});
+
 test('upload progress updates a silent percentage once per whole percent and keeps the announced stage', async () => {
   const request = await prepareUpload();
   expect(request.url).toBe('/api/release/prepare');

@@ -94,6 +94,22 @@ public enum ModuleType {
     }
 
     /**
+     * 后台已维护的数据库五参数（DFILE、OFILE），不写入脚本服务器分组的“引用环境变量”和红字客户化参数表。
+     * 网关模块返回空集合，保持原有引用。
+     */
+    public java.util.Set<String> backendDatabaseParameters() {
+        if (this != MOD_02_0D && this != MOD_02_0H) return java.util.Collections.emptySet();
+        java.util.Set<String> keys = new java.util.LinkedHashSet<>();
+        for (String type : java.util.Arrays.asList("HOST", "PORT", "SID", "USER", "PASSWORD")) keys.add(dbVarPrefix + type);
+        return java.util.Collections.unmodifiableSet(keys);
+    }
+
+    /** 只有文本上下传（DFILE、OFILE）交付前端代码 dist.zip，放在 SQL 包的 static/ 下。 */
+    public boolean hasFrontend() {
+        return this == MOD_02_0D || this == MOD_02_0H;
+    }
+
+    /**
      * 配置文件路径 (source 的配置文件)
      */
     private final String configPath;

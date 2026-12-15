@@ -165,7 +165,7 @@ public class ReleasePackService {
                 String name=upload.getOriginalFilename();
                 if(name==null)throw new IllegalArgumentException("补充文件缺少文件名");
                 String lower=name.toLowerCase(Locale.ROOT);
-                List<ExecutionArchiveReader.DiskFile> incoming=lower.endsWith(".zip")&&!lower.equals("t-bps-dbse.zip")
+                List<ExecutionArchiveReader.DiskFile> incoming=lower.endsWith(".zip")&&!lower.equals("t-bps-dbse.zip")&&!lower.equals(ExecutionArchiveReader.FRONTEND_ARCHIVE)
                         ?archiveReader.readToDisk(upload,workspace,budget):Collections.singletonList(archiveReader.stageLoose(upload,workspace,budget));
                 for(ExecutionArchiveReader.DiskFile file:incoming) {
                     String key=file.getName().toLowerCase(Locale.ROOT);merged.put(key,file);touched.add(key);
@@ -190,6 +190,7 @@ public class ReleasePackService {
         Map<String, Path> artifacts = new LinkedHashMap<>();
         List<String> regeneratedScripts = new ArrayList<>();
         List<String> unknown = new ArrayList<>();
+        Path frontend = null;
         ModuleType module = ModuleType.fromCode(info.getModuleCode());
         List<TsfModuleType> supported = Arrays.stream(TsfModuleType.values())
                 .filter(type -> type.getRootDirSuffix().equals(module.getEnglishName())).collect(Collectors.toList());
@@ -206,7 +207,13 @@ public class ReleasePackService {
             } else if (lower.endsWith(".sql")) {
                 sqlFiles.add(PackRequest.SqlFile.builder().name(file.getName()).content(utf8(file)).build());
             } else if (lower.endsWith(".sh")) {
+                if (FrontendScripts.reserved(file.getName())) throw new IllegalArgumentException(file.getName() + " 由系统随前端代码 dist.zip 生成，请勿上传同名脚本");
                 scripts.add(PackRequest.CustomScript.builder().name(file.getName()).content(utf8(file)).build());
+            } else if (lower.equals(ExecutionArchiveReader.FRONTEND_ARCHIVE)) {
+                if (!module.hasFrontend()) throw new IllegalArgumentException("只有 DFILE、OFILE 模块交付前端代码，当前模块 " + info.getModuleCode() + " 不能上传 dist.zip");
+                if (file.getSize() == 0) throw new IllegalArgumentException("前端代码 dist.zip 不能为空");
+                if (file.getSize() > ExecutionArchiveReader.MAX_FRONTEND_BYTES) throw new IllegalArgumentException("前端代码 dist.zip 不能超过 100 MB");
+                frontend = file.getFile();
             } else if (supportedArtifacts.containsKey(lower)) {
                 if (file.getSize() == 0) {
                     throw new IllegalArgumentException("执行码制品不能为空：" + file.getPath());
@@ -220,9 +227,9 @@ public class ReleasePackService {
             throw new IllegalArgumentException("以下文件无法匹配当前模块 " + info.getModuleCode() + "，请检查文件名和版本号："
                     + String.join("、", unknown.subList(0, Math.min(unknown.size(), 10))));
         }
-        boolean hasExecutionCode = !sqlFiles.isEmpty() || !scripts.isEmpty() || !artifacts.isEmpty();
+        boolean hasExecutionCode = !sqlFiles.isEmpty() || !scripts.isEmpty() || !artifacts.isEmpty() || frontend != null;
         if (!hasExecutionCode && !files.isEmpty()) {
-            throw new IllegalArgumentException("至少保留一份可交付的执行码文件（SQL、Shell 或已知组件制品）");
+            throw new IllegalArgumentException("至少保留一份可交付的执行码文件（SQL、Shell、前端 dist.zip 或已知组件制品）");
         }
         if (!hasExecutionCode && !hasConfiguration) {
             throw new IllegalArgumentException("至少保留一类可交付内容：执行码或参数配置");
@@ -242,7 +249,7 @@ public class ReleasePackService {
         if (hasExecutionCode) {
             PackRequest sqlRequest = PackRequest.builder().version(version).moduleType(info.getModuleCode())
                     .sqlFiles(sqlFiles).customScripts(scripts).build();
-            sqlArchive = packService.executeSqlArchive(sqlRequest);
+            sqlArchive = packService.executeSqlArchive(sqlRequest, frontend == null ? null : Files.readAllBytes(frontend), sqlBatchFileName);
             shellFiles.put("install.sh",installScript(sqlArchive));
             scripts.forEach(script -> shellFiles.put(script.getName(),script.getContent()));
         }
@@ -250,7 +257,7 @@ public class ReleasePackService {
         List<String> deliveredShells = new ArrayList<>(shellFiles.values());
         ReleaseContent content = new ReleaseContent(info,batchFileName,testEnvironment,
                 sqlFiles.stream().map(PackRequest.SqlFile::getName).collect(Collectors.toList()),shellFiles,
-                components.stream().map(TsfModuleType::fromCode).collect(Collectors.toList()));
+                components.stream().map(TsfModuleType::fromCode).collect(Collectors.toList()), frontend != null);
         ServerGroupWorkbookService.Plan groupPlan = serverGroupWorkbookService.plan(content);
         DeployFlowService.Result flow = deployFlowService.create(content,groupPlan,deployFlow,parameters.getDeploymentGroups());
         for (SqlBackupReport.Issue issue:backup.getReport().getIssues()) flow.getReport().suggest(
@@ -258,6 +265,8 @@ public class ReleasePackService {
         if (validationOnly) return new Build(null,flow.getReport());
         String groupWorkbookPath = hasExecutionCode ? documentDirectory + serverGroupWorkbookService.fileName(content) : null;
         Set<String> customerParameters = ShellParameterUtils.extractExternalVariables(deliveredShells);
+        // DFILE / OFILE database parameters are maintained in the deployment platform; no value is collected for them.
+        customerParameters.removeAll(module.backendDatabaseParameters());
         String parameterWorkbookPath = hasExecutionCode ? documentDirectory + parameterWorkbookService.fileName(info, testEnvironment) : null;
         Path tsfArchive = null;
         String tsfPath = null;
@@ -280,6 +289,8 @@ public class ReleasePackService {
         manifest.put("sqlFiles", sqlFiles.stream().map(PackRequest.SqlFile::getName).collect(Collectors.toList()));
         manifest.put("shellScripts", scripts.stream().map(PackRequest.CustomScript::getName).collect(Collectors.toList()));
         manifest.put("tsfModules", components);
+        manifest.put("frontendArchive", frontend == null ? null : PackService.FRONTEND_PATH);
+        manifest.put("frontendScripts", frontend == null ? Collections.emptyList() : Arrays.asList(FrontendScripts.INSTALL, FrontendScripts.UNINSTALL));
         Map<String,String> artifactNames = new LinkedHashMap<>();
         for (TsfModuleType type : content.getComponents()) artifactNames.put(type.getCode(),layout.artifact(type).getFileName());
         manifest.put("tsfArtifactNames", artifactNames);

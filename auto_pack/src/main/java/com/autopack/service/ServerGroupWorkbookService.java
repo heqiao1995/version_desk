@@ -51,6 +51,9 @@ public class ServerGroupWorkbookService {
                 else for (int i=1;i<=2;i++) add(rows,content,prefix+node+"批量服务器"+i,command(name),command(pairs.get(name)),"");
             }
         }
+        // The front-end dist.zip is installed on two static servers per machine room.
+        if (content.isFrontend()) for (String node : Arrays.asList("FJ","FK")) for (int i=1;i<=2;i++)
+            add(rows,content,prefix+node+"静态服务器"+i,command(FrontendScripts.INSTALL),command(FrontendScripts.UNINSTALL),"");
         Set<String> groups = new LinkedHashSet<>(); rows.forEach(row -> groups.add(row.get(2)));
         return new Plan(rows,groups);
     }
@@ -69,6 +72,8 @@ public class ServerGroupWorkbookService {
         }
         List<List<String>> ips=new ArrayList<>(), variables=new ArrayList<>();
         Set<String> database=databaseParameters(content);
+        // DFILE / OFILE database parameters are maintained in the deployment platform and are not referenced here.
+        Set<String> backend=com.autopack.enums.ModuleType.fromCode(content.getVersion().getModuleCode()).backendDatabaseParameters();
         Set<String> instruction=new LinkedHashSet<>(), batch=new LinkedHashSet<>();
         for(Map.Entry<String,String> shell:content.getShells().entrySet()) {
             Set<String> keys=ShellParameterUtils.extractExternalVariables(Collections.singletonList(shell.getValue()));
@@ -83,7 +88,7 @@ public class ServerGroupWorkbookService {
                 String command=row.get(i);
                 if(command.startsWith("sh ")) {
                     for(Map.Entry<String,String> shell:content.getShells().entrySet()) if(command.equals(command(shell.getKey())))
-                        for(String key:ShellParameterUtils.extractExternalVariables(Collections.singletonList(shell.getValue()))) if(database.contains(key)) keys.add(key);
+                        for(String key:ShellParameterUtils.extractExternalVariables(Collections.singletonList(shell.getValue()))) if(database.contains(key)&&!backend.contains(key)) keys.add(key);
                 }
             }
             if(group.endsWith("_指令服务器")) keys.addAll(instruction);

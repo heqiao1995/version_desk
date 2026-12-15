@@ -22,6 +22,8 @@ import java.util.Set;
 @Slf4j
 @Service
 public class PackService {
+    /** Location of the uploaded front-end build inside the SQL archive (beside sqls/). */
+    public static final String FRONTEND_PATH = "static/" + ExecutionArchiveReader.FRONTEND_ARCHIVE;
     private final SqlTypeClassifier sqlTypeClassifier;
     private final InstallScriptGenerator scriptGenerator;
 
@@ -41,17 +43,29 @@ public class PackService {
 
     /** SQL payload used inside a full release; batch naming belongs to its caller. */
     public byte[] executeSqlArchive(PackRequest request) {
+        return executeSqlArchive(request, null, null);
+    }
+
+    /**
+     * {@code frontend} is the uploaded dist.zip, stored unchanged at {@link #FRONTEND_PATH} with the generated
+     * static_install.sh / static_uninstall.sh for {@code frontendBatch} at the archive root; null when absent.
+     */
+    public byte[] executeSqlArchive(PackRequest request, byte[] frontend, String frontendBatch) {
         validate(request, false);
-        return buildSqlArchive(request);
+        return buildSqlArchive(request, frontend, frontendBatch);
     }
 
     private byte[] buildSqlArchive(PackRequest request) {
+        return buildSqlArchive(request, null, null);
+    }
+
+    private byte[] buildSqlArchive(PackRequest request, byte[] frontend, String frontendBatch) {
         ModuleType moduleType = ModuleType.fromCode(request.getModuleType());
         Map<String, List<PackRequest.SqlFile>> classified = sqlTypeClassifier.classify(request.getSqlFiles());
         classified.forEach((subDir, files) -> files.forEach(file -> file.setTargetSubDir(subDir)));
         String script = scriptGenerator.generateInstallScript(moduleType, request.getSqlFiles(), request.getCustomScripts());
         try {
-            return createSqlArchive(request, classified, script);
+            return createSqlArchive(request, classified, script, frontend, frontendBatch);
         } catch (IOException e) {
             throw new IllegalStateException("生成 SQL 安装包失败", e);
         }
@@ -103,7 +117,7 @@ public class PackService {
     }
 
     private byte[] createSqlArchive(PackRequest request, Map<String, List<PackRequest.SqlFile>> classified,
-                                    String installScript) throws IOException {
+                                    String installScript, byte[] frontend, String frontendBatch) throws IOException {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         try (ZipArchiveOutputStream zip = new ZipArchiveOutputStream(bytes)) {
             zip.setEncoding(StandardCharsets.UTF_8.name());
@@ -118,6 +132,11 @@ public class PackService {
                     addStringEntry(zip, "sqls/" + script.getName(), script.getContent(),
                             script.getName().toLowerCase(Locale.ROOT).endsWith(".sh"));
                 }
+            }
+            if (frontend != null) {
+                addStringEntry(zip, FrontendScripts.INSTALL, FrontendScripts.install(frontendBatch), true);
+                addStringEntry(zip, FrontendScripts.UNINSTALL, FrontendScripts.uninstall(frontendBatch), true);
+                addBytesEntry(zip, FRONTEND_PATH, frontend, 0644);
             }
             zip.finish();
         }

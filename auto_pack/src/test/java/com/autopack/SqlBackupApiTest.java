@@ -56,9 +56,17 @@ class SqlBackupApiTest {
             assertTrue(keys(groups,"服务器分组",2,null).contains(backupGroup));
             String instructionGroup="T-BPS_"+label+"_指令服务器";
             assertTrue(groups.rows("服务器分组",12).stream().anyMatch(row->row.get(2).equals(instructionGroup)&&row.get(7).equals("sh uninstall.sh")));
-            Set<String> dbKeys=keys(groups,"引用环境变量",3,backupGroup);assertEquals(5,dbKeys.size());
-            assertTrue(dbKeys.stream().anyMatch(k->k.endsWith(gateway?"_passwd":"_PASSWORD")));
-            assertTrue(keys(groups,"引用环境变量",3,instructionGroup).containsAll(dbKeys));
+            Set<String> dbKeys=keys(groups,"引用环境变量",3,backupGroup);
+            if(gateway) {
+                assertEquals(5,dbKeys.size());
+                assertTrue(dbKeys.stream().anyMatch(k->k.endsWith("_passwd")));
+                assertTrue(keys(groups,"引用环境变量",3,instructionGroup).containsAll(dbKeys));
+            } else {
+                // DFILE / OFILE database parameters are maintained in the deployment platform and are not referenced.
+                assertEquals(Collections.emptySet(),dbKeys);
+                assertFalse(keys(groups,"引用环境变量",3,instructionGroup).stream().anyMatch(k->k.contains("_BATCH_GAUSS_")));
+                assertFalse(keys(customer,customer.sheetNames().get(1),2,null).stream().anyMatch(k->k.contains("_BATCH_GAUSS_")));
+            }
             XlsxWorkbook flow=new XlsxWorkbook(release.get(root+manifest.get("deployFlowWorkbook").asText()));
             assertTrue(keys(flow,"附属信息-脚本",1,null).contains(backupGroup));
             assertTrue(keys(flow,"附属信息-脚本",1,null).contains(instructionGroup));

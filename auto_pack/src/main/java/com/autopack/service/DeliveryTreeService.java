@@ -27,7 +27,7 @@ public class DeliveryTreeService {
         try(ZipFile zip=new ZipFile(release.toFile())) { addEntries(root,nodes,"",zip.getEntries(),Collections.emptyMap()); }
         Map<String,String> sqlSources=new HashMap<>(), artifacts=new HashMap<>();
         for(Map.Entry<String,String> source:sources.entrySet()) {
-            if(source.getKey().endsWith(".sql")||source.getKey().endsWith(".sh"))sqlSources.put(source.getKey(),source.getValue());
+            if(source.getKey().endsWith(".sql")||source.getKey().endsWith(".sh")||source.getKey().equals(ExecutionArchiveReader.FRONTEND_ARCHIVE))sqlSources.put(source.getKey(),source.getValue());
             else artifacts.put(source.getKey(),source.getValue());
         }
         if(sql!=null)expand(nodes.get(sqlPath),nodes,sql,sqlSources);

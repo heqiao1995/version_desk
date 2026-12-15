@@ -165,7 +165,8 @@ function updateSummary() {
 }
 
 // A general ZIP that is not a component artifact can serve as the main execution archive.
-const isMainArchive = file => /\.zip$/i.test(file.name) && file.name.toLowerCase() !== 't-bps-dbse.zip';
+// T-BPS-DBSE.zip and the front-end build dist.zip are delivered as-is, never expanded.
+const isMainArchive = file => /\.zip$/i.test(file.name) && !['t-bps-dbse.zip', 'dist.zip'].includes(file.name.toLowerCase());
 const hasCode = () => Boolean(state.file || state.supplements.length);
 
 // One entry point: the first selection starts a new upload (its leading ZIP becomes the main archive,
