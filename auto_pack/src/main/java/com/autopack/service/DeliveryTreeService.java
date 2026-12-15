@@ -30,7 +30,7 @@ public class DeliveryTreeService {
             if(source.getKey().endsWith(".sql")||source.getKey().endsWith(".sh"))sqlSources.put(source.getKey(),source.getValue());
             else artifacts.put(source.getKey(),source.getValue());
         }
-        Node sqlNode=nodes.get(sqlPath);expand(sqlNode,nodes,sql,sqlSources);
+        if(sql!=null)expand(nodes.get(sqlPath),nodes,sql,sqlSources);
         if(tsf!=null)try(ZipFile zip=new ZipFile(tsf.toFile())) {
             Node node=nodes.get(tsfPath);
             if(node==null)throw new IOException("生成的 TSF 制品未出现在交付 ZIP 目录中："+tsfPath);

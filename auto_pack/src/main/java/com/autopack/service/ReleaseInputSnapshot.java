@@ -12,6 +12,7 @@ import java.util.*;
 @Data
 class ReleaseInputSnapshot {
     private String version, batch, environment, sourceArchive, configurationVersion;
+    private DeliveryLayout deliveryLayout;
     private List<Source> sources = new ArrayList<>();
     private Map<String, Upload> configurations = new LinkedHashMap<>();
     private Upload customization, manual;
@@ -19,9 +20,10 @@ class ReleaseInputSnapshot {
     @Data public static class Upload { private String name,originalName,file; }
 
     static ReleaseInputSnapshot capture(String version,String batch,String environment,String archive,
-            List<ExecutionArchiveReader.DiskFile> files,MultipartFile manual,ConfigurationUploads configuration,Path workspace) throws IOException {
+            List<ExecutionArchiveReader.DiskFile> files,MultipartFile manual,ConfigurationUploads configuration,DeliveryLayout deliveryLayout,Path workspace) throws IOException {
         ReleaseInputSnapshot snapshot=new ReleaseInputSnapshot();
         snapshot.version=version;snapshot.batch=batch;snapshot.environment=environment;snapshot.sourceArchive=archive;
+        snapshot.deliveryLayout=deliveryLayout;
         for(ExecutionArchiveReader.DiskFile file:files) {
             Source source=new Source();source.path=file.getPath();source.name=file.getName();source.file=file.getFile().getFileName().toString();source.size=file.getSize();snapshot.sources.add(source);
         }
@@ -68,7 +70,7 @@ class ReleaseInputSnapshot {
     ConfigurationUploads configuration(Path workspace) throws IOException {
         Map<String,MultipartFile> files=new LinkedHashMap<>();
         for(Map.Entry<String,Upload> entry:configurations.entrySet())files.put(entry.getKey(),part(entry.getValue(),workspace));
-        return new ConfigurationUploads(configurationVersion,files,part(customization,workspace));
+        return new ConfigurationUploads(configurationVersion,files,part(customization,workspace),false);
     }
     MultipartFile manual(Path workspace) throws IOException {return part(manual,workspace);}
     private static MultipartFile part(Upload upload,Path workspace) throws IOException {return upload==null?null:new StoredPart(upload,owned(workspace,upload.file));}

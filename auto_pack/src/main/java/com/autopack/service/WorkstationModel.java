@@ -1,5 +1,6 @@
 package com.autopack.service;
 
+import com.autopack.util.ReleaseVersion;
 import lombok.Data;
 import java.util.*;
 
@@ -12,6 +13,7 @@ public final class WorkstationModel {
         private Map<String,InterfaceImport> imports=new LinkedHashMap<>();
         private Map<String,Batch> batches=new LinkedHashMap<>();
         private TaskLedger productionTasks;
+        private List<TaskBatchWarning> taskBatchWarnings=new ArrayList<>();
         /** Field edits made on the interface summary page; they replay in order with imports and published versions. */
         private Map<String,InterfaceEdit> interfaceEdits=new LinkedHashMap<>();
     }
@@ -24,6 +26,10 @@ public final class WorkstationModel {
     @Data public static class TaskLedger {private String fileName,sheet,importedAt,source,commit,gitHash,baseHash,editedAt;private List<ProductionTask> tasks=new ArrayList<>(),base=new ArrayList<>();}
     /** {@code id} identifies a task while it is edited; {@code row} is its row in the document's sheet (null when added on the page). */
     @Data public static class ProductionTask {private String id,batchNo,taskNo,name,featureDate,spDate,content;private Integer row;}
+    @Data @lombok.NoArgsConstructor @lombok.AllArgsConstructor
+    public static class TaskBatchWarning {
+        private String taskId,taskNo,previousBatchNo,newBatchNo,versionId,version,versionBatchNo;
+    }
     /** Batch-level data, keyed by module and batch number: the planned SP date (may be empty). Tasks live in the production task ledger. */
     @Data @com.fasterxml.jackson.annotation.JsonIgnoreProperties(ignoreUnknown=true) public static class Batch {private String module,batchNo,plannedDate;}
     @Data public static class Baseline {
@@ -50,17 +56,27 @@ public final class WorkstationModel {
         private Set<String> excludedTargets=new LinkedHashSet<>();
     }
     @Data public static class Version {
+        private List<String> mergedFromIds=new ArrayList<>();
+        private String relationPredecessorId;
+        private int dfileAnalysisVersion;
+        /** Old publications replayed SQL for all version types. An absent flag preserves those events. */
+        private boolean statusOnlyPublication;
         private String id,sourceToken,version,module,batchNo,environment,fileName,createdAt,publishedAt,retractedAt,voidedAt,note;
-        private List<String> taskNos=new ArrayList<>();private String relation;private long size,publicationSequence;private boolean published;private int sqlFiles;
-        private List<InterfaceSqlParser.Operation> operations=new ArrayList<>();private List<InterfaceSqlParser.Issue> issues=new ArrayList<>();
+        private List<String> taskNos=new ArrayList<>();private List<String> mergedFrom=new ArrayList<>();private String relation;private long size,publicationSequence;private boolean published,configurationOnly;private int sqlFiles;
+        private List<InterfaceSqlParser.Operation> operations=new ArrayList<>(),menuRows=new ArrayList<>();private List<InterfaceSqlParser.Issue> issues=new ArrayList<>(),menuIssues=new ArrayList<>();
         private Map<String,Map<String,String>> overrides=new LinkedHashMap<>();
         private List<Change> publishedChanges=new ArrayList<>();private List<String> reviewWarnings=new ArrayList<>();
+        boolean hasInterfacePublication() { return published && !statusOnlyPublication; }
+        boolean updatesInterfaces() {
+            if (published) return hasInterfacePublication();
+            return "B".equals(ReleaseVersion.parse(version).getVersionType());
+        }
     }
     @Data public static class Change {
         private String action,apsysid;private Entry before,after;
     }
     @Data public static class Plan {
-        private long revision;private Map<String,Object> version;private boolean baselineRequired;
+        private long revision;private Map<String,Object> version;private boolean baselineRequired,blocked;
         private List<InterfaceSqlParser.Operation> operations=new ArrayList<>();private List<InterfaceSqlParser.Issue> issues=new ArrayList<>();
         private List<Change> changes=new ArrayList<>();private List<String> errors=new ArrayList<>(),warnings=new ArrayList<>();
     }
@@ -68,11 +84,16 @@ public final class WorkstationModel {
     /** One version in a batch edit: null fields stay as they are; {@code taskNos} is the complete new list. */
     @Data public static class VersionUpdate {private String id,batchNo,environment,note;private List<String> taskNos;}
     @Data public static class VersionBatchRequest {private long revision;private List<VersionUpdate> updates=new ArrayList<>();}
+    /** Checked versions of the list: downloaded together, or deleted together ({@code revision} only for deletes). */
+    @Data public static class VersionIdsRequest {private long revision;private List<String> ids=new ArrayList<>();}
     /** One task in a batch edit; {@code fields} uses the task's property names (batchNo, name, featureDate, spDate, content). */
     @Data public static class TaskUpdate {private String id;private Map<String,String> fields=new LinkedHashMap<>();}
     @Data public static class TaskBatchRequest {private List<TaskUpdate> updates=new ArrayList<>();}
+    @Data public static class TaskDeleteRequest {private List<String> ids=new ArrayList<>();}
     /** Field values for one interface; {@code sheet} limits the edit to that source system's row, null edits every row of the interface. */
-    @Data public static class FieldEdit {private String apsysid,sheet;private Map<String,String> fields=new LinkedHashMap<>();}
+    /** {@code create}: adds the interface (fields 系统, 系统标识 and 文件类型 name it); {@code deleted}: marks an existing interface deleted (true) or restores it (false). */
+    /** When funcid is present, apsysid identifies the selected association and fields update the shared permission definition. */
+    @Data public static class FieldEdit {private String apsysid,sheet,sourceRow,funcid;private Map<String,String> fields=new LinkedHashMap<>();private Boolean create,deleted;}
     @Data public static class InterfaceEdit {private String id,module,editedAt;private long sequence;private int count;private List<FieldEdit> edits=new ArrayList<>();}
     @Data public static class InterfaceEditRequest {private long revision;private List<FieldEdit> edits=new ArrayList<>();}
     @Data public static class PublishRequest {private long revision;private Map<String,Map<String,String>> overrides=new LinkedHashMap<>();}

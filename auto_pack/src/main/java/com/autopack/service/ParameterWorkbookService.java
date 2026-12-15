@@ -49,7 +49,8 @@ public class ParameterWorkbookService {
     }
 
     public String fileName(VersionInfo version, String environment) {
-        return "环境参数_" + version.getProductName() + "_" + version.getModuleEnglishName() + "_" + environment + "_红字客户化.xlsx";
+        String environmentSuffix = environment.isEmpty() ? "" : "_" + environment;
+        return "环境参数_" + version.getProductName() + "_" + version.getModuleEnglishName() + environmentSuffix + "_红字客户化.xlsx";
     }
 
     public String remark(String key) {

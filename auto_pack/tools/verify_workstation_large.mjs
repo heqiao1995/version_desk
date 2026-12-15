@@ -14,7 +14,7 @@ try {
   await page.goto(origin,{waitUntil:'networkidle'});
   if(mode==='seed') {
     await page.locator('#version').fill('T-BPS_V02.0H_B30.1');await page.locator('#version').blur();
-    await page.locator('#batchNo').fill('27年1月独立批次');await page.locator('input[name=environment][value=T3]').check();
+    await page.locator('#batchNo').fill('27年1月独立批次');await page.locator('#pack-environment').selectOption('T3');
     await page.locator('#code-file').setInputFiles(path.resolve('target/large-release-500/execution-500MiB.zip'));
     const prep=page.waitForResponse(reply=>reply.request().method()==='POST'&&reply.url().endsWith('/api/release/prepare'),{timeout:600000});
     const reg=page.waitForResponse(reply=>reply.request().method()==='POST'&&reply.url().endsWith('/api/workstation/versions'),{timeout:600000});

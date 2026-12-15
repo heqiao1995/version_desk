@@ -25,6 +25,7 @@ try {
     const key=view==='permissions'?JSON.stringify([row.cells[0],row.cells[1],row.cells[3]]):JSON.stringify([row.sheet,row.row]);
     const source=lookup.get(key);assert.ok(source,`Unexpected row ${key}`);assert.ok(!seen.has(key),`Duplicate row ${key}`);seen.add(key);
     for(const [index,heading] of headings.entries()) {
+     if(heading==='操作')continue;
      const value=view==='permissions'?({系统:source.englishSystem,文件类型:source.fileType,权限分组ID:source.funcgrpid,权限ID:source.funcid,权限名称:source.entry})[heading]:({系统:source.englishSystem,系统标识:source.fields['系统标识'],文件类型:source.fields['文件类型'],状态:'有效',最近更新来源:source.lastSource})[heading]??source.fields[heading]??'';
      assert.equal(row.cells[index],String(value??''),`${view} ${key} ${heading}`);
     }

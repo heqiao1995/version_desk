@@ -31,6 +31,7 @@ public class DeployFlowService {
         Set<String> tsfJobs=expectedTsf(content,jobs);
         tsfJobs.addAll(configurationGroups);
         boolean hasPublication=!tsfJobs.isEmpty();
+        boolean gatewayWithExecution=content.isGateway()&&!content.getShells().isEmpty();
         boolean batch=content.getComponents().stream().anyMatch(component->component.getArtifactName().equals("T-BPS-DBSE.zip"));
         List<List<String>> generatedScripts=new ArrayList<>(), generatedJobs=new ArrayList<>();
         Set<String> presentGroups=new LinkedHashSet<>();
@@ -42,7 +43,7 @@ public class DeployFlowService {
                 List<String> mapping=scripts.stream().filter(row->row.get(0).equals(jobName)).findFirst().orElse(null);
                 if(mapping==null) continue;
                 String group=normalizeGroup(content,mapping.get(1));
-                boolean gatewayStop=content.isGateway() && jobName.equals("停止文件收发进程");
+                boolean gatewayStop=gatewayWithExecution && jobName.equals("停止文件收发进程");
                 if(!groups.getGroups().contains(group) && !gatewayStop) continue;
                 generatedScripts.add(Arrays.asList(jobName,group,isLifecycle(group)?"":"version_sql"));
                 presentGroups.add(group);
@@ -100,7 +101,7 @@ public class DeployFlowService {
         } catch(IllegalArgumentException ex) {
             report=new FlowValidationResult();report.error("WORKBOOK_UNREADABLE","",0,"无法解析手工流程表："+ex.getMessage()+"；原文件仍随包交付，请修复文件后重新校验");
         }
-        if(content.isGateway()) report.suggest("GATEWAY_STOP_MAPPING",SCRIPTS,0,
+        if(gatewayWithExecution) report.suggest("GATEWAY_STOP_MAPPING",SCRIPTS,0,
                 "停服脚本映射待完善。自动编排保留网关停服流程行；所有上传 SQL 仍由 install.sh 按原顺序执行，未拆分独立停服脚本");
         report.setFileName(name);report.setSource(manual==null?"auto":"manual");
         return new Result(name,bytes,report);

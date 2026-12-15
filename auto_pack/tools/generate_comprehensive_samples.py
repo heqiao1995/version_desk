@@ -117,7 +117,7 @@ def main():
             for name in names:
                 if name.endswith('.zip'):
                     if 'exe/script/' in name:target=review/'SQL包'
-                    elif 'exe/tsf/' in name:target=review/'TSF包'
+                    elif name==manifest.get('tsfArchive'):target=review/'TSF包'
                     elif name.endswith('参数客户化模板-应用级.zip'):target=review/'应用级配置包'
                     elif '/文件级配置/' in name:target=review/'文件级配置'/('FJ' if '+fj_' in name else 'FK')
                     else:continue

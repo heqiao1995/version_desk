@@ -13,7 +13,7 @@ page.on('pageerror',error=>errors.push(error.message));
 await page.goto('http://127.0.0.1:18080/',{waitUntil:'networkidle'});
 assert.equal(await page.locator('#flow-title').textContent(),'流程编排');
 await page.locator('#batchNo').fill('2612全量');
-await page.locator('input[name=environment][value=T3]').check();
+await page.locator('#pack-environment').selectOption('T3');
 const downloads=[];
 for(const [code,module] of [['02.0D','DFILE'],['02.0H','OFILE'],['02.1D','FILEGD'],['02.1H','FILEGO']]) {
   await page.locator('#version').fill(`T-BPS_V${code}_B30.1`);

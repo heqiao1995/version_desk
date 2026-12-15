@@ -4,12 +4,13 @@ const hash=bytes=>crypto.createHash('sha256').update(bytes).digest('hex');
 try {
  const page=await browser.newPage({viewport:{width:1440,height:1100},acceptDownloads:true}),errors=[];let initialUploads=0;
  page.on('pageerror',error=>errors.push(error.message));page.on('request',request=>{if(request.method()==='POST'&&new URL(request.url()).pathname==='/api/release/prepare')initialUploads++;});
- await page.goto(base,{waitUntil:'networkidle'});await page.locator('#version').fill('T-BPS_V02.0D_B30.1');await page.locator('#batchNo').fill('27年1月独立批次');await page.locator('input[name=environment][value=T3]').check({force:true});
+ await page.goto(base,{waitUntil:'networkidle'});await page.locator('#version').fill('T-BPS_V02.0D_B30.1');await page.locator('#batchNo').fill('27年1月独立批次');await page.locator('#pack-environment').selectOption('T3');
  await page.locator('#code-file').setInputFiles(`${root}/input.zip`);await page.waitForFunction(()=>document.getElementById('preview-kind').textContent==='真实目录'&&!document.getElementById('preview-package').disabled);
  assert.equal(initialUploads,1);assert.ok((await page.locator('#package-tree').textContent()).includes('version_sql_27_1.zip'));assert.ok(!(await page.locator('#package-tree').textContent()).includes('日期_时间'));
  assert.ok(!(await page.locator('#package-tree').textContent()).includes('T-BPS_V02.0D_B30.1/'),'No version-named wrapper in actual delivery tree');
  assert.ok(!(await page.locator('#package-tree').textContent()).includes('.json'),'No system JSON files in delivery preview');
- assert.ok((await page.locator('#package-tree').textContent()).match(/[0-9]{14}_T-BPS_DFILE_tsf/));
+ const tsfPath=await page.locator('#package-tree [title$="_tsf.zip"]').getAttribute('title');
+ assert.match(tsfPath,/^exe\/[0-9]{14}_T-BPS_DFILE_tsf\.zip$/);
  assert.ok((await page.locator('#package-tree').textContent()).includes('uninstall.sh'));
  assert.equal(await page.locator('#package-tree input[data-source-name="uninstall.sh"]').count(),0,'Generated rollback is read-only');
  assert.equal((await (await page.request.get(`${base}/api/workstation/versions`)).json()).length,0,'Preview must not register a version');

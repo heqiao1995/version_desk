@@ -17,8 +17,9 @@ try {
   let release;const held=new Promise(resolve=>{release=resolve;});
   await page.route('**/api/release/prepare',async route=>{await held;await route.abort().catch(()=>{});});
   await page.locator('#version').fill('T-BPS_V02.0D_B30.1');
-  await page.waitForFunction(()=>document.getElementById('module-name').textContent==='国内文本上下传');
+  await page.waitForFunction(()=>!document.getElementById('application-config-upload').disabled);
   await page.locator('#batchNo').fill('27年1月独立批次');
+  await page.locator('#pack-environment').selectOption('T1');
   await page.locator('#code-file').setInputFiles('target/delivery-edit-check/input.zip');
   await cancel.waitFor({state:'visible'});
   await cancel.click();
@@ -28,10 +29,10 @@ try {
   release();await page.unroute('**/api/release/prepare');
   result.cancelUpload=true;
 
-  // 2. A 410 on an edit forgets the expired result instead of still showing "已解析".
+  // 2. A 410 on an edit returns to the schematic preview and hides the inventory.
   await page.locator('#preview-package').click();
   await page.waitForFunction(()=>document.getElementById('preview-kind').textContent==='真实目录'&&!document.getElementById('preview-package').disabled);
-  assert.ok((await page.locator('#code-files').textContent()).includes('已解析，可编辑'));
+  assert.ok(await page.locator('#execution-inventory').isVisible());
   await page.route('**/api/release/prepared/*/remove-files',route=>route.fulfill({status:410,contentType:'application/json',body:JSON.stringify({error:'已准备的版本包不存在或已过期，请重新生成'})}));
   await page.locator('#execution-inventory').evaluate(details=>details.open=true);
   await page.locator('#execution-inventory-files input[type=checkbox]').first().check();
@@ -39,7 +40,6 @@ try {
   await status.filter({hasText:'已过期'}).waitFor();
   assert.equal(await kind.textContent(),'结构示意');
   assert.equal(await page.locator('#preview-package').textContent(),'生成真实预览');
-  assert.ok(!(await page.locator('#code-files').textContent()).includes('已解析'));
   assert.ok(await page.locator('#execution-inventory').isHidden());
   await page.unroute('**/api/release/prepared/*/remove-files');
   result.expiredResult=true;
@@ -62,7 +62,7 @@ try {
   await page.evaluate(()=>{location.hash='#/interfaces';});
   await page.waitForFunction(()=>!document.getElementById('interfaces-workspace').hidden);
   await page.evaluate(()=>{location.hash='#/versions';});
-  await page.locator('#version-list-note').filter({hasText:'暂无版本记录'}).waitFor({timeout:10000});
+  await page.locator('#version-count').filter({hasText:'暂无版本'}).waitFor({timeout:10000});
   assert.ok(interfacesRequested>=1);
   result.queuedNavigation=true;
 

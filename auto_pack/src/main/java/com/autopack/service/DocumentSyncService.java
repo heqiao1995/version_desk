@@ -1,6 +1,7 @@
 package com.autopack.service;
 
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -27,6 +28,7 @@ public class DocumentSyncService {
     private final DocumentFetcher fetcher;
     private final ProductionTaskParser taskParser;
     private final WorkstationStore store;
+    private final GatewayListService gateway;
     private final ReentrantLock running=new ReentrantLock();
     private final Map<String,Map<String,Object>> lastCheck=new ConcurrentHashMap<>();
     private final Map<String,Pending> pending=new ConcurrentHashMap<>();
@@ -36,9 +38,11 @@ public class DocumentSyncService {
         Pending(String document,String baseline,DocumentFetcher.Fetched fetched,ProductionTaskParser.Result tasks){this.document=document;this.baseline=baseline;this.fetched=fetched;this.tasks=tasks;}
     }
 
-    public DocumentSyncService(DocumentSettings settings,DocumentFetcher fetcher,ProductionTaskParser taskParser,WorkstationStore store) {
-        this.settings=settings;this.fetcher=fetcher;this.taskParser=taskParser;this.store=store;
+    @Autowired
+    public DocumentSyncService(DocumentSettings settings,DocumentFetcher fetcher,ProductionTaskParser taskParser,WorkstationStore store,GatewayListService gateway) {
+        this.settings=settings;this.fetcher=fetcher;this.taskParser=taskParser;this.store=store;this.gateway=gateway;
     }
+    public DocumentSyncService(DocumentSettings settings,DocumentFetcher fetcher,ProductionTaskParser taskParser,WorkstationStore store) {this(settings,fetcher,taskParser,store,null);}
 
     public List<Map<String,Object>> overview() {
         List<Map<String,Object>> result=new ArrayList<>();
@@ -50,7 +54,11 @@ public class DocumentSyncService {
         DocumentSettings.Document document=settings.document(id);
         if("tasks".equals(document.kind)) {
             Map<String,Object> ledger=store.productionTasks();
+            view.put("taskBatchWarnings",ledger.get("taskBatchWarnings"));
             view.put("current",ledger.get("importedAt")==null?null:describe((String)ledger.get("fileName"),(String)ledger.get("importedAt"),(String)ledger.get("source"),(String)ledger.get("commit"),((List<?>)ledger.get("tasks")).size()+" 条任务"));
+        } else if(isGateway(document)) {
+            GatewayModel.Source source=gateway.list(document.module).getSource();
+            view.put("current",source==null?null:describe(source.getName(),source.getImportedAt(),null,null,null));
         } else {
             InterfaceImport latest=store.latestImport(document.module);
             view.put("current",latest==null?null:describe(latest.getName(),latest.getImportedAt(),null,null,null));
@@ -58,6 +66,8 @@ public class DocumentSyncService {
         return view;
     }
     private static Map<String,Object> describe(String name,String at,String source,String revision,String size){Map<String,Object> result=new LinkedHashMap<>();result.put("name",name);result.put("at",at);result.put("source",source);result.put("revision",revision);result.put("size",size);return result;}
+
+    private boolean isGateway(DocumentSettings.Document document){return gateway!=null&&document.module!=null&&GatewayListService.isGateway(document.module);}
 
     /** Fetches the document and returns the differences without writing anything. */
     public Map<String,Object> compare(String id) throws IOException {
@@ -78,6 +88,11 @@ public class DocumentSyncService {
             int total=(int)diff.get("addedCount")+(int)diff.get("removedCount")+(int)diff.get("changedCount");
             result.put("same",total==0);
             record(id,true,total==0?"与页面记录一致":"有 "+total+" 处差异",fetched.revision,total);
+        } else if(isGateway(document)) {
+            // File gateway lists have their own import: the preview is confirmed through the gateway endpoint of the module.
+            GatewayModel.Preview plan=gateway.preview(document.module,fetched.fileName,fetched.bytes);
+            result.put("plan",plan);int total=plan.getChangeCount();result.put("same",total==0&&!plan.isInitial());result.put("gateway",true);
+            record(id,true,plan.isInitial()?"页面尚无清单，可按文档建立":total==0?"与页面记录一致":"有 "+total+" 处差异",fetched.revision,total);
         } else {
             ImportPlan plan=store.prepareImport(document.module,fetched.fileName,fetched.bytes);
             result.put("plan",plan);int total=plan.getAdded()+plan.getUpdated()+plan.getDeleted();result.put("same",total==0&&!plan.isInitial());

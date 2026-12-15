@@ -32,6 +32,9 @@ public class WorkstationController {
     @PostMapping("/tasks") public ResponseEntity<Map<String,Object>> addTask(@RequestBody ProductionTask task) throws IOException {return ok(tasks(workstation.addProductionTask(task)));}
     @PutMapping("/tasks/{id}") public ResponseEntity<Map<String,Object>> updateTask(@PathVariable String id,@RequestBody ProductionTask task) throws IOException {return ok(tasks(workstation.updateProductionTask(id,task)));}
     @PostMapping("/tasks/batch") public ResponseEntity<Map<String,Object>> updateTasks(@RequestBody TaskBatchRequest request) throws IOException {return ok(tasks(workstation.updateProductionTasks(request.getUpdates())));}
+    @PostMapping("/tasks/delete") public ResponseEntity<Map<String,Object>> removeTasks(@RequestBody TaskDeleteRequest request) throws IOException {
+        return ok(tasks(workstation.removeProductionTasks(request.getIds())));
+    }
     @DeleteMapping("/tasks/{id}") public ResponseEntity<Map<String,Object>> removeTask(@PathVariable String id) throws IOException {return ok(tasks(workstation.removeProductionTask(id)));}
     @PostMapping("/tasks/discard") public ResponseEntity<Map<String,Object>> discardTaskEdits() throws IOException {return ok(tasks(workstation.discardProductionTaskEdits()));}
     /** Writes the edits into the configured product management workbook (金山文档 or a server file). */
@@ -56,6 +59,8 @@ public class WorkstationController {
     @PutMapping("/batches/{module}/{batchNo}") public ResponseEntity<Map<String,Object>> saveBatch(@PathVariable String module,@PathVariable String batchNo,@RequestBody Map<String,String> body) throws IOException {return ok(workstation.saveBatch(module,batchNo,body.get("plannedDate")));}
     @PutMapping("/versions/{id}/tasks") public ResponseEntity<Map<String,Object>> versionTasks(@PathVariable String id,@RequestBody Map<String,List<String>> body) throws IOException {return ok(workstation.setVersionTasks(id,body.get("taskNos")));}
     @PutMapping("/versions/{id}/relation") public ResponseEntity<Map<String,Object>> relation(@PathVariable String id,@RequestBody Map<String,String> body) throws IOException {String value=body.get("relation");return ok(workstation.setRelation(id,value==null||value.isEmpty()||value.equals("auto")?null:value));}
+    @PostMapping("/versions/delete") public ResponseEntity<Void> deleteVersions(@RequestBody VersionIdsRequest request) throws IOException {workstation.deleteVersions(request.getRevision(),request.getIds());return ResponseEntity.noContent().build();}
+    @PostMapping(value="/versions/download",produces="application/zip") public void downloadVersions(@RequestBody VersionIdsRequest request,HttpServletResponse response) throws IOException {workstation.downloadVersions(request.getIds(),response);}
     @DeleteMapping("/versions/{id}") public ResponseEntity<Void> delete(@PathVariable String id,@RequestParam long revision) throws IOException {workstation.delete(id,revision);return ResponseEntity.noContent().build();}
     @GetMapping(value="/versions/{id}/download",produces="application/zip") public void download(@PathVariable String id,HttpServletResponse response) throws IOException {workstation.download(id,response);}
     @GetMapping("/interfaces/{module}") public ResponseEntity<Map<String,Object>> interfaces(@PathVariable String module,@RequestParam(defaultValue="false") boolean includeDeleted){return ok(workstation.summary(module,includeDeleted));}

@@ -6,20 +6,23 @@ import { formatBytes, validateBatch, validateUpload, validateFlowUpload, flowIss
 test('lists every missing required field and optional uploads do not create requirements', () => {
   assert.deepEqual(packBlockers(), [
     '版本号：请填写完整版本号，例如 T-BPS_V02.0D_B30.1', '投产批次：请填写投产批次',
-    '测试环境：请选择 T1–T5 中的一个环境', '执行码：请上传执行码（ZIP、SQL、Shell 或 JAR）',
+    '交付内容：请上传执行码或参数配置',
   ]);
-  assert.deepEqual(packBlockers({ version:'T-BPS_V02.0D_B30.1', versionReady:true, batch:'27年1月独立批次', environment:'T3', file:{name:'code.zip',size:500*1024*1024} }),[]);
+  assert.deepEqual(packBlockers({ version:'T-BPS_V02.0D_B30.1', versionReady:true, batch:'27年1月独立批次', file:{name:'code.zip',size:500*1024*1024} }),[]);
+  const configurationOnly={ version:'T-BPS_V02.0D_B30.1', versionReady:true, batch:'2611', hasConfiguration:true };
+  assert.deepEqual(packBlockers(configurationOnly),[]);
+  assert.deepEqual(packBlockers({...configurationOnly,configurationError:'请填写配置版本号'}),['参数配置：请填写配置版本号']);
 });
 
 test('distinguishes version recognition in progress, failure and configuration catalog failure', () => {
-  const valid={ version:'T-BPS_V02.0D_B30.1', versionReady:true, batch:'2612', environment:'T3', file:{name:'code.zip',size:1} };
+  const valid={ version:'T-BPS_V02.0D_B30.1', versionReady:true, batch:'2612', file:{name:'code.zip',size:1} };
   assert.deepEqual(packBlockers({...valid,versionLoading:true}),['版本号：正在识别版本及加载组件，请稍候']);
   assert.deepEqual(packBlockers({...valid,versionReady:false,versionError:'版本号格式不正确'}),['版本号：版本号格式不正确']);
   assert.deepEqual(packBlockers({...valid,versionError:'参数配置组件加载失败，请刷新页面重试'}),['版本号：参数配置组件加载失败，请刷新页面重试']);
 });
 
 test('preserves concrete upload and optional configuration errors beside the pack button', () => {
-  const reasons=packBlockers({version:'T-BPS_V02.0D_B30',versionReady:true,batch:'2612',environment:'T3',
+  const reasons=packBlockers({version:'T-BPS_V02.0D_B30',versionReady:true,batch:'2612',
     uploadError:'执行码 ZIP 不能超过 500 MB',supplementError:'不支持 notes.txt',flowError:'请选择 XLSX 格式的流程编排',configurationError:'请上传 tbpsd_ol 的 FK 节点文件'});
   assert.deepEqual(reasons,['执行码：执行码 ZIP 不能超过 500 MB','执行码：不支持 notes.txt','流程编排：请选择 XLSX 格式的流程编排','参数配置：请上传 tbpsd_ol 的 FK 节点文件']);
 });

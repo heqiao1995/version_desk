@@ -48,7 +48,10 @@ test('consecutive version input applies only the last response and blur does not
   pending[VERSION](json(info(VERSION)));await wait(10);
   pending['T-BPS_V02.0D_B30.0'](json(info('T-BPS_V02.0D_B30.0')));await wait(10);
   await Vue.nextTick();
-  expect($('module-name').textContent).toBe('国内文本上下传');expect($('version-error').textContent).toBe('');
+  expect($('version-details')).toBeNull();expect($('version-error').textContent).toBe('');
+  expect($('application-config-upload').disabled).toBe(false);
+  expect($('pack-environment').value).toBe('');expect($('summary-environment').textContent).toBe('未指定');
+  expect($('package-tree').textContent).toContain('环境参数_T-BPS_DFILE_红字客户化.xlsx');
   expect($('archive-name').textContent).toBe(`${VERSION}.zip`);
 
   type('BAD');await wait(450);pending.BAD(json({ error: 'bad' }, 400));await wait(10);
@@ -74,7 +77,7 @@ async function prepareUpload(fetchImpl) {
   });
   type(VERSION);await wait(450);await wait(10);
   $('batchNo').value = '2612';$('batchNo').dispatchEvent(new Event('input'));
-  const environment = document.querySelector('input[name=environment][value="T1"]');environment.checked = true;environment.dispatchEvent(new Event('change'));
+  const environment = $('pack-environment');environment.value = 'T3';environment.dispatchEvent(new Event('change'));
   Object.defineProperty($('code-file'), 'files', { configurable: true, value: [new File(['zip'], 'code.zip')] });
   $('code-file').dispatchEvent(new Event('change'));
   await wait(450);
@@ -84,6 +87,8 @@ async function prepareUpload(fetchImpl) {
 test('upload progress updates a silent percentage once per whole percent and keeps the announced stage', async () => {
   const request = await prepareUpload();
   expect(request.url).toBe('/api/release/prepare');
+  expect($('summary-environment').textContent).toBe('T3');
+  expect(request.body.get('environment')).toBe('T3');
   const status = $('pack-status'), stage = status.firstChild, progress = status.querySelector('.upload-progress');
   expect(stage.nodeValue).toBe('正在上传执行码');expect(progress.getAttribute('aria-live')).toBe('off');
   const setText = jest.spyOn(progress, 'textContent', 'set');
@@ -104,4 +109,19 @@ test('a 410 on download again drops the prepared result and returns to the previ
   expect(fetch.mock.calls.some(([url]) => url === '/api/release/prepared/tok%2F1')).toBe(true);
   expect($('preview-package').textContent).toBe('生成真实预览');expect($('pack-status').textContent).toContain('临时准备结果已过期');
   expect($('execution-inventory').hidden).toBe(true);
+});
+
+test('clearing a selected test environment discards the old preview and allows a new preview with no environment', async () => {
+  const request = await prepareUpload();
+  request.status = 200;
+  request.response = { token: 'with-env', downloadUrl: '/api/release/prepared/with-env/download', fileName: `${VERSION}.zip`, size: 3,
+    inputs: [{ name: 'a.sql', size: 1 }], deliveryTree: [], validation: { errors: [], suggestions: [] } };
+  request.onload();await wait(10);
+  const environment = $('pack-environment');environment.value = '';environment.dispatchEvent(new Event('change'));
+  expect(environment.options[0].disabled).toBe(false);
+  expect($('summary-environment').textContent).toBe('未指定');
+  expect($('pack-button').disabled).toBe(false);
+  expect(fetch.mock.calls.some(([url, options]) => url === '/api/release/prepared/with-env' && options.method === 'DELETE')).toBe(true);
+  $('preview-package').click();await wait(10);
+  expect(requests[1].body.has('environment')).toBe(false);
 });

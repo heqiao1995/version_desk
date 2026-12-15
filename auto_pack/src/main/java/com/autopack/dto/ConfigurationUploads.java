@@ -10,5 +10,6 @@ public class ConfigurationUploads {
     String version;
     Map<String, MultipartFile> files;
     MultipartFile customization;
-    public static ConfigurationUploads empty() { return new ConfigurationUploads(null,Collections.emptyMap(),null); }
+    boolean validateNames;
+    public static ConfigurationUploads empty() { return new ConfigurationUploads(null,Collections.emptyMap(),null,false); }
 }

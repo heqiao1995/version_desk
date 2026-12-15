@@ -1,17 +1,17 @@
 # VersionDesk（原 auto_pack）项目概览与模型交接
 
-更新日期：2026-12-07。本文供下一个模型接手；先阅读本文，再按任务查阅专项文档。本文记录当前实现和用户已确认规则，避免根据较早对话或旧样例恢复已废弃行为。
+更新日期：2026-12-11。本文供下一个模型接手；先阅读本文，再按任务查阅专项文档。本文记录当前实现和用户已确认规则，避免根据较早对话或旧样例恢复已废弃行为。
 
 ## 1. 接手状态与用户偏好
 
 - 项目目录：`D:\git repo\auto_pack`，Windows / PowerShell。
 - 项目目标：版本工作站（VersionDesk），提供版本打包、版本发布清单、版本合并和生产接口汇总维护。
-- 最近一次功能修改已完成：生成按钮置灰时，在按钮上方实时列出具体原因；执行码不再统一显示模糊的“等待解析归档”。
-- 注意：本机服务进程曾两次在无关闭日志的情况下消失（原 PID 23012；17:40 启动的 13764 于 21:07 前消失，日志停在启动完成，错误日志为空），属外部强制结束，原因未查明。操作前先确认 8080 是否在监听。
-- 2026-12-07 通读代码后整理了优化清单，并完成用户选定的“第一批”（仅后端，见第 12 节）。已于 2026-12-07 17:39 重新打包第二版（167 项测试通过）并启动，PID 13764，日志 `target/service-restart-20261207-batch2.log`；首页、健康接口、版本列表均返回 200，启动时没有发现孤立版本目录。重新部署前原 PID 23012 已不在运行。
-- 2026-12-07 已按用户要求启动项目，检查首页 HTTP 200、健康接口正常；本次交接只更新文档，没有重启或修改业务数据。
-- 当前进程 PID 为 23640（2026-12-07 21:54 启动），记录在 `target/service.pid`。PID 是现场快照，后续操作前必须重新核对命令行和端口，不能直接照抄停进程。
-- 运行 JAR：`target/versiondesk-1.0.0-SNAPSHOT.jar`，最近构建时间为 2026-12-07 21:54:23。
+- 版本交付支持用已登记的 B 版（含补充版）或系统合并的 SP 作为基准，与上传的完整交付 ZIP 比对后逐文件选用并生成下载包，也可核对补充 B 版和上一有效版本的差异。此前已接入功能测试版本的接口更新与作废、SP 合并冲突校验，以及生产任务改批后的已发布版本提醒。操作步骤见《用户手册》第 2 至 4 节。
+- 8080 服务的进程号记录在 `target/service.pid`。停进程前先核对 8080 监听进程的命令行包含 `versiondesk-1.0.0-SNAPSHOT.jar`。
+- git：分支 `feature/versiondesk`，最后一次提交 b0ac809；此后的所有改动（含新文件 Gateway*.java、frontend/gateway-ui.js、frontend/table-columns.js、对应测试和 tools 脚本）**都没有提交**。用户要求时才提交或推送。
+- 用户的固定要求：用中文回复；测试全部通过后直接停 8080、重新打包、重启，不用再问；测试不通过不能部署。
+- 运行 JAR：`target/versiondesk-1.0.0-SNAPSHOT.jar`。
+- 注意：本机服务进程曾几次在没有关闭日志的情况下消失（2026-12-07、12-08），原因未查明。操作前先确认 8080 是否在监听。
 - 页面：<http://localhost:8080/>。健康检查：`GET /api/pack/health`，不是 `/api/health`。
 - 用户偏好中文、直接完成工作；业务规则不明确时先确认，不擅自推断。修改功能时同步文档及适当测试。
 - 用户曾要求回退“独立更新参数配置”的一版方案；当前没有持久化的可编辑草稿/独立参数版本管理。不要未经确认重新引入该方案。
@@ -37,6 +37,16 @@ $env:Path=$env:JAVA_HOME+'\bin;'+$env:Path
 & .\mvnw.cmd -o '-Dmaven.repo.local=D:/git repo/auto_pack/.m2/repository' test
 & .\mvnw.cmd -o '-Dmaven.repo.local=D:/git repo/auto_pack/.m2/repository' package
 ```
+
+实际在本机 PowerShell 工具中这样调用最稳（mvnw 的输出写到日志，结果从 surefire 报告统计）：
+
+```powershell
+$env:JAVA_HOME='C:\Program Files\Java\jdk1.8.0_321'
+cmd /c '.\mvnw.cmd -o -q "-Dmaven.repo.local=D:/git repo/auto_pack/.m2/repository" process-resources test > target\x.log 2>&1'
+# 打包：把 process-resources test 换成 package -DskipTests
+```
+
+**新增前端文件必须加进 pom.xml 的 `<includes>` 清单**（frontend 资源按文件名逐个列出），否则打包后浏览器 404、整个页面不渲染，而 Jest 照样通过。
 
 `-o` 和上述本地依赖缓存路径仅适用于本机已有缓存；迁移到其他机器首次构建应去掉 `-o`，按实际缓存位置配置。Windows 中 `-D...` 参数建议整体加引号。
 
@@ -88,10 +98,9 @@ T-BPS_V02.0D_B30.1.zip
 │   │           ├── 02_sql_ddl/*.sql
 │   │           ├── 03_sql_dml/*.sql
 │   │           └── 其他随包 Shell
-│   ├── tsf/
-│   │   └── 20261205220000_T-BPS_DFILE_tsf.zip
-│   │       ├── tbpsd-application-ol/制品.jar
-│   │       └── tsf-package-list.txt
+│   ├── 20261205220000_T-BPS_DFILE_tsf.zip
+│   │   ├── tbpsd-application-ol/制品.jar
+│   │   └── tsf-package-list.txt
 │   ├── deployflow/流程编排.xlsx
 │   └── param/参数配置/               # 可选
 │       ├── 文件级配置/...
@@ -104,7 +113,7 @@ T-BPS_V02.0D_B30.1.zip
 - 完整版本 ZIP 根目录直接是 `exe/`、`reldoc/`，没有同名版本目录。
 - 所有系统生成 ZIP 直接包含下一级内容，不增加与压缩包同名的包装目录。解压软件自身“解压到同名文件夹”的行为不属于包内结构。
 - SQL 内包是真 ZIP。`zip!/` 仅是查看器/目录树标识，`!` 不属于实际文件名。
-- TSF 名称为 `{yyyyMMddHHmmss}_T-BPS_{英文模块名}_tsf.zip`，按生成时上海时间命名，ZIP 内直接是组件目录和清单，没有时间戳外层目录。
+- TSF ZIP 在 `exe/` 根目录，名称为 `{yyyyMMddHHmmss}_T-BPS_{英文模块名}_tsf.zip`。时间取生成时的上海时间，ZIP 内直接是组件目录和清单。合并时也能读取旧的 `exe/tsf/` 路径。
 - **新交付 ZIP 不含系统 JSON 日志、SQL 备份报告、流程校验报告，也不含 release-info.json。不要把这些文件重新加回交付包。**
 - `release-info.json` 单独保存在服务端临时工作目录；登记时复制到 `data/workstation/versions/记录ID/`，与 `release.zip` 并列。准备、补充和删除响应通过 `packaging` 返回信息，通过 `validation` 返回建议。
 - `WorkstationPackageReader` 同时支持新包+私有元数据，以及旧包内元数据/旧版本目录；历史登记 ZIP 不原地重写。
@@ -112,7 +121,7 @@ T-BPS_V02.0D_B30.1.zip
 
 ## 5. 执行码上传、预览、覆盖与删除
 
-- 版本信息、执行码 ZIP 必填；手工流程、参数配置等可选。前端流程编排在第 02 项。
+- 完整版本号和投产批次必填，测试环境可留空。执行码和参数配置至少提供一类，手工流程可选。前端流程编排在第 02 项。
 - 混合 ZIP 允许包含 SQL、Shell、当前模块已知 JAR/批处理制品；不要求用户按文件类型分类。
 - 上传的包装目录会被去掉，按基本文件名归档；一个 ZIP 内同名文件（忽略大小写）报错，不静默覆盖。
 - 主 ZIP 后支持多次补充 ZIP/SQL/SH/JAR，后上传的同名文件忽略大小写覆盖，合并时保留规则确定的 SQL 顺序。
@@ -194,7 +203,7 @@ T-BPS_V02.0D_B30.1.zip
 
 - 页面生成并下载后登记为“未发布”；准备/删除/补充本身不登记，旧 `/api/release/pack` 也不自动登记。
 - 相同准备 token 重复登记幂等；相同版本号重新组包可形成不同记录，历史包不能原地修改。
-- 在外部真实发布后，人工标记已发布，按 SQL 解析更新台账；撤销标记只重算台账，不执行部署或数据库回退。
+- 在外部实际发布后标记已发布。B 及其补充版按包内 SQL 更新接口台账，SP、PTF 只记录发布状态。撤销按该记录发布时的规则处理。已作废的 B 版从合并候选中排除。
 - 台账按四模块分别维护，统一生产范围；以 wttfileregexp.apsysid 为主键，关联 bpsftpconf、wttfunction 等信息。
 - 初版/更新均可导入 XLSX；先预览后确认。同 apsysid 更新、新记录新增、未出现的旧记录保留，删除线表示删除。
 - 导入与发布按操作顺序重放；撤销旧版本保留后续导入覆盖的数据。依赖冲突不能强行忽略。
@@ -228,6 +237,9 @@ T-BPS_V02.0D_B30.1.zip
 | InterfaceCatalogService / XlsxWorkbook | 接口 Excel 导入、合并与 OOXML 保真 |
 | frontend/app.js / app-core.js / workspace-view.js | 上传交互、阻断原因和校验、Vue 预览 |
 | frontend/configuration-*.js / workstation-ui.js | 可选配置、版本登记和接口台账 UI |
+| GatewayListService / GatewayBook / GatewayModel / GatewayController | FILEGD / FILEGO 文件网关接口清单（每模块一份 state.json） |
+| DocumentSettings / DocumentFetcher / DocumentSyncService | 文档路径配置、获取（git / url / file / 金山文档）、对比与按文档更新、产品管理表写回 |
+| frontend/bulk.js / pickers.js / gateway-ui.js / table-columns.js | 列表工具栏（导出、导入更新、批量修改、新增、分页）、下拉与日期选择、网关页签、列表列宽 |
 
 源码在 `src/main/java/com/autopack/`，模板在 `src/main/resources/templates/`，结构目录为 `src/main/resources/backup/schema-catalog.json`。TSF 当前枚举为 9 个组件（国内 3、海外 4、网关各 1，海外 CD/OL 共用制品）。
 
@@ -235,10 +247,15 @@ T-BPS_V02.0D_B30.1.zip
 
 ## 11. 已有验证与下一步工作方式
 
-- 2026-12-05 最近一次全量后端测试：158 项通过；随后新增私有元数据持久化用例，相关 25 项通过。不要将 target 内残留报告简单相加当作一次最新全量结果。
-- 最新前端：40 项通过，6 个模块语法检查通过；最近功能仅改前端，没有必要因写交接文档再次跑全套。
-- 浏览器验证脚本：`tools/verify_pack_blockers.mjs`、`tools/verify_delivery_editing.mjs`。前者验证缺项/错误展示、配置补齐解锁、错误重试、可选项、移动宽度；后者验证预览、删除、重放、旧包字节及版本登记。
-- 对应结果在 `target/pack-blockers-browser-result.json`、`target/delivery-edit-check/result.json`；JSON 移出 ZIP 的独立验证为 `target/no-json-verification.json`。
+- 最近一次全量结果（2026-12-10）：后端 232 项（按 `target/surefire-reports/*.txt` 汇总）、Jest 84 项、`npm --prefix frontend run check` 10 个模块。不要把 target 里残留的旧报告当作最新结果。
+- 浏览器脚本（Playwright + Edge headless，必须在 `tools/` 目录下运行才能找到 node_modules），每个都要求一个全新的 18081 测试服务（空工作站目录）：
+  - `node verify_gateway.mjs "C:\Users\hp\Desktop\优化\BPS文件网关文件清单-汇总.xlsx"`
+  - `node verify_task_maintenance.mjs <产品管理表副本>`，然后在同一服务上 `node verify_bulk_tools.mjs "C:\Users\hp\Desktop\优化\BPS国内接口汇总_文本权限清单已移除仅自动转发.xlsx"`。该脚本会写回表格，**每次都从干净原件 `target/task-input/T-BPS产品管理.xlsx` 复制一份新副本**；用写回过的副本会在“对比/新增任务”一步超时。
+  - `node verify_release_merge.mjs`（无参数）
+  - `node verify_table_columns.mjs`：要有数据的服务。做法是把 `data/workstation` 复制到 `target/e2e-ws-*` 再起 18081；也可以 `AUTOPACK_ORIGIN=http://127.0.0.1:8080` 对 8080 只读运行（只改浏览器 localStorage）。
+  - 截图在 `tools/target/design-review/`。
+- 测试服务启动：`AUTOPACK_WORKSTATION_DIRECTORY=<target\e2e-ws-时间>`，`java -cp "target/classes;target/delivery-preview-libs/*" com.autopack.AutoPackApplication --server.port=18081`，PID 写到 `target/e2e.pid`。先 `process-resources`，前端改动才会进 target/classes。
+- 较老的脚本（verify_interface_filters、verify_source_row_alignment 等）还引用已删除的控件，已过时，不用于回归。
 - 浏览器工具使用独立测试服务和空工作站目录，默认端口 18081。不要在用户 8080 生产台账上做发布、撤销、导入或测试登记；也不要重用已含记录的测试目录后误判初始记录应为零。
 - 测试服务可使用 target/classes 与 `target/delivery-preview-libs/*` 类路径，避免运行中的主 JAR 锁；准备好静态资源后再启动。不要在服务运行中反复改写其类文件。
 - 本机 Python：`C:\Users\hp\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\python.exe`，中文脚本建议 `-X utf8`。Playwright 由 tools/node_modules 提供，测试使用 Edge headless。
@@ -414,7 +431,43 @@ T-BPS_V02.0D_B30.1.zip
 - 版本发布清单、生产任务、接口汇总（接口明细）的表格首列可勾选（表头勾选本页），表格上方工具栏：导出筛选结果、导入更新、批量修改（frontend/bulk.js：attachBulkTools、planImport）。
 - 导出：POST /api/workstation/export `{fileName, sheet, headers, rows}` 生成单表 XLSX（XlsxTables.build，表头加粗冻结、自动筛选），“导出全部”导出当前筛选的全部行（不只当前页），勾选了行时另有“导出勾选”只导出勾选的行（exportTable(records) 按传入的记录生成）；接口清单首列加 apsysid 便于再导入。
 - 导入更新：POST /api/workstation/sheet?key=列名（multipart file）读出表头和数据行（XlsxTables.read，表头须在前 10 行），页面按关键列匹配（任务编号 / 版本号 / apsysid，同一接口多个来源系统时再按“系统”列区分），只更新表中有的可修改列，预览列出原值 → 新值、未匹配行、重复行和忽略的列，确认后提交。空单元格默认保留原值，可勾选“空单元格清空字段”。日期列接受 Excel 日期序号和 2027/1/8 等写法。
-- 批量修改：范围为已勾选或筛选结果全部，勾选要改的字段后填写新值（留空即清空）；生产任务字段可追加 / 替换为 / 移除。
+- 批量修改：范围为已勾选或筛选结果全部，勾选要改的字段后填写新值（留空即清空），未勾选的字段保持不变，后端只校验和写入提交的字段；生产任务字段可追加 / 替换为 / 移除。
 - 提交接口（全部一次性校验，任一行无效则都不保存）：PUT /versions/batch `{revision, updates:[{id, batchNo, environment, note, taskNos}]}`（null 表示不改；Version 新增 note，清单新增“备注”列；已发布版本可改，页面先弹窗说明影响并建议先撤销发布：批次会改变接口汇总中该版本新增接口的投产批次和版本合并归属，版本包内文件名和流程编排不会重新生成）；POST /tasks/batch `{updates:[{id, fields:{batchNo,name,featureDate,spDate,content}}]}`（任务编号不可批量改，修改仍需写回文档）；POST /interfaces/{module}/edits `{revision, edits:[{apsysid, sheet, fields}]}`。
 - 接口字段修改只保存在系统里：记为 InterfaceEdit 事件（State.interfaceEdits，与导入、已发布版本按 sequence 一起重放），可改接口明细中除系统、系统标识、文件类型外的字段，文本正则 / 营业时间同时更新 sql；之后的导入或版本涉及这些字段时覆盖它们；“最近更新来源”显示“页面修改：时间”（Entry.lastEditedAt）。自动转发清单、权限清单只能导出。
-- 测试：BulkEditTest 4 项（导出读回、接口修改的重放 / 重启 / 被导入覆盖、版本批量修改含已发布版本与整体回滚、任务批量修改）；Jest tests/bulk.test.js 4 项；后端共 221，Jest 68；浏览器脚本 tools/verify_bulk_tools.mjs <接口初版.xlsx>（在 verify_task_maintenance.mjs 之后、同一服务上运行）。
+- 版本清单的下载、删除记录移到工具栏，对勾选的行操作：POST /versions/download `{ids}`（1 个原样返回，多个合成一个 ZIP，下载期间持有版本租约）、POST /versions/delete `{revision, ids}`（一次提交，含发布历史的版本整体拒绝）；行内只剩“查看变更”，版本表收窄短字段列，1440px 下不再横向滚动。
+- 测试：BulkEditTest 6 项（含任务只改勾选字段、版本批量下载与删除）（导出读回、接口修改的重放 / 重启 / 被导入覆盖、版本批量修改含已发布版本与整体回滚、任务批量修改）；Jest tests/bulk.test.js 4 项；后端共 223，Jest 70；浏览器脚本 tools/verify_bulk_tools.mjs <接口初版.xlsx>（在 verify_task_maintenance.mjs 之后、同一服务上运行）。
+
+### 版本合并：先勾选版本再带出任务、分批合并、模块提示（2026-12-10）
+- 批次列表按批次号合并各模块（data-batch-key 为批次号），版本链按模块分组；打开批次时不勾选任何版本，每个模块有“勾选 N 个未合并的版本”。
+- 合并卡改为三步：1. 勾选测试版本（左栏）→ 2. 带出的生产任务（所选版本关联的任务及来源版本，另列本批次未带出的任务）→ 3. 合并为正式版本（SP 号占位按所选版本建议）。登记后清空勾选，便于继续合并本批次其他版本。
+- 一个批次可拆成多个 SP：Version.mergedFrom 记录 SP 包的来源版本（登记时从打包信息读取，旧记录读 versions/{id}/release-info.json），批次接口每个版本节点返回 mergedInto；批次标签显示“部分合并 / 已合并”。待复核版本只是不能勾选，不再阻止其他版本合并。
+- 不同模块：页面勾选了多个模块的版本时提示并禁用合并；ReleaseMergeService 先按 Version.module 分组，多于一个模块时返回 400“所选版本属于不同产品模块（…），正式版本需按模块分开合并”。计划发布日期保存到批次下的每个模块。
+- 测试：ReleaseMergeTest 增加分批合并（mergedInto）、跨模块拒绝；Jest 合并页两项（先勾选再带出任务、多模块提示与分批）；verify_release_merge.mjs 增加同批次第二个 SP。
+- 标题改为“1. 对应功能测试版本”“2. 涉及生产任务”；2 移到 1 下方（左栏 .ws-merge-left），3 单独在右栏，两栏 align-items:stretch、任务卡 flex:1 使下沿对齐；SP 版本号下显示所选模块（未勾选时为批次各模块）上一次合并的正式版本（按登记时间，跳过已作废）。
+
+### 文件网关接口清单（2026-12-10）
+- 位置：接口汇总页选择 FILEGD / FILEGO 时显示（不再有独立页面 #/gateway），没有自动转发和权限。页签：FILEGD 为“批转联订阅清单”“申请明细”“涉及系统”，FILEGO 为“申请明细”“涉及系统”；页签标题不带数量。后端 GatewayListService（按模块分发）→ GatewayBook（每模块一份 gateway/{module}/state.json），GatewayController /api/workstation/gateway/{module}，GatewayModel；前端 frontend/gateway-ui.js 的 load(module)；attachPager 移到 bulk.js 共用，批量修改新增 select 字段类型。
+- 规则：FILEGD 读“申请明细-国内”“涉及系统-国内”，FILEGO 读“申请明细-海外-系统订阅”“涉及系统-海外”，按名称精确匹配；表头行为前 10 行中含“订阅系统”的行；只含公式结果的行跳过，只含错误值的列和无表头空列去掉，重名列加“（X列）”；日期格式或“日期/时间”列中的序列号转为日期。行内非公式非空单元格多半带删除线即为已删除（真实表：FILEGD 接口明细 152 行 41 删，涉及系统 41 行 5 删；FILEGO 97 行、29 行，无删除线）。
+- 文档路径：interfaces-FILEGD / FILEGO 属网关文档，DocumentSyncService.compare 走 GatewayListService.preview（result.gateway=true），确认走 /api/workstation/gateway/{module}/imports/{token}/confirm；接口汇总页的“同步文档”按钮调用同一 compare。
+- 接口汇总页四个模块去掉刷新、下载初版、手动导入、导入记录和统计卡片，只保留“同步文档”（bulk.js 的 actions.always）；新增走 bulk.js 的 create 表单，删除是标记已删除；接口台账的 FieldEdit 增加 create / deleted，InterfaceCatalogService.create 新建条目，网关 Edit 增加 create。表格没有行号列。
+- 导入预览令牌 10 分钟、每模块最多 2 个待确认；按键顺序配对保留 ID，覆盖页面修改，每模块保留 50 条导入记录。
+- 测试：GatewayListTest 4 项（含本地真实表 target/gw-input/gateway.xlsx）、XlsxWorkbook.dateCells；Jest tests/gateway.test.js 5 项；浏览器脚本 tools/verify_gateway.mjs <汇总.xlsx>（需全新服务）。
+- 2026-12-10 补充：
+  - FILEGD 新增“批转联订阅清单”（第三个 sheet“批转联订阅清单-国内”，312 行 26 列），关键列“批转联接口id”，筛选为订阅系统（批转联接口订阅系统）、发布系统、订阅批次、发布批次、是否当天回盘。其他页签的筛选是订阅系统、批次、状态。筛选按 Sheet.filters 动态生成（`#gateway-filter-N`），旧 state.json 加载时由 GatewayBook.ensure 补上。用户还没确认这五个筛选字段，可能要求增加“传输协议”或“编码”。
+  - 已删除 = 多半单元格带删除线，或“状态”含“删除”（FILEGO 有 3 行写“己删除”无删除线）。Excel 错误值（#N/A 等）显示为空，单元格前后的不间断空格去掉。涉及系统页签的系统筛选用本表的“接口订阅系统”列。
+  - 导出只含真实列加“已删除”，不再有记录ID / 行号。导入更新按 Sheet.matchColumn 匹配（订阅清单为接口 id，申请明细为英文名称，涉及系统为订阅系统），英文名重复时再按其他关键列区分，完全相同的按顺序配对；关键列本身不当作更新字段。
+  - 数据本身的问题（未修改，已告诉用户）：FILEGO 功能版本日期 / 投产生效日期为空；FILEGD 申请时间格式混杂（如 20250225）；有重复关键列组合，如 FILEGO (14, OTHB, 2511)、FILEGD (83, FACT, 2511) 各 2 行。
+  - 测试：GatewayListTest 7 项，Jest gateway.test.js 9 项。
+
+### 列表列宽：单行固定行高、可拖动列宽（2026-12-10）
+- 需求原话：“所有列表按行高固定，列宽可拖动修改，除接口编号、生产任务编号、批次、版本标识等重要信息，页面不必显示全部完整信息”。
+- 实现在 frontend/table-columns.js，由 createWorkstationUi 调用 enableTableColumns()：MutationObserver 监视页面上所有 `table.ws-table`，表头或行变化时重新布局；ResizeObserver 监视外层 `.ws-table-scroll`，隐藏页面的表格在显示后重新测量。表格加 `ws-columns` 类：table-layout:fixed、单行（nowrap + 省略号）、td 高 42px（带下拉或按钮的版本清单行为 49px）。被截断单元格的 title 是全文。
+- 列宽：先加 `ws-measuring` 让表格自由排版，用 scrollWidth 测内容宽度；页面隐藏或 jsdom 中按文字估算（textWidth：中文 12px、其他 6.7px）。标题匹配 KEY_COLUMN（`编号|单号|批次|版本|^生产任务$|标识|接口id|apsysid|英文名称`）的列、“操作 / 标记”列和含按钮、下拉、标签的列按内容全宽显示；其他列最多 COLUMN_CAP = 200px，最小 56px。同一组表头下翻页或筛选只会加宽、不会收窄。表格比容器窄时，多余宽度分给没被拖动过的受限列。
+- 拖动：每个表头右侧有 `.ws-col-resize` 手柄，拖动后的宽度按“表格（tbody id）+ 列标题”存到 localStorage `versiondesk.columns.<tbody id>`，刷新后保留；双击手柄恢复自动宽度。
+- 接口汇总的文本台账表（DFILE/OFILE）仍由 workstation-ui.js 的 sizeInterfaceTable 按全部行计算列宽（`data-columns="preset"`，前三列固定），table-columns 只在其上应用拖动宽度并同步固定列偏移；其中关键列（系统标识、投产批次）改为按最长值、不设上限。
+- 导入预览里带“字段差异”折叠块的单元格（td:has(details)）不受单行限制，展开后正常换行。
+- 测试：Jest tests/table-columns.test.js 4 项；浏览器 tools/verify_table_columns.mjs 检查版本清单、生产任务、DFILE 接口、FILEGD 三个页签、FILEGO 两个页签：行高一致、关键列不截断、手柄齐全、窄表填满容器、拖动 +80px 刷新后保留、双击恢复。
+
+### 任务改批与已发布版本（2026-12-11）
+
+已有任务的批次发生变化时，工作站将每个关联且批次仍不同的已发布版本记录为待核对项。单条编辑、批量修改、Excel 导入和文档同步共用这一规则。任务页列出双方批次，点击版本号定位发布清单。处理后的提醒随版本改批、撤销发布或解除关联自动清除。浏览器回归脚本为 `tools/verify_task_batch_reminders.mjs`。

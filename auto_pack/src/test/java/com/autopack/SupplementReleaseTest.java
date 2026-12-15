@@ -53,7 +53,7 @@ class SupplementReleaseTest {
             assertTrue(manifest.get("customerParameters").toString().contains("post_dir"));
             String customerXml=ParameterWorkbookTest.xml(ZipTestUtils.entries(release.get("reldoc/环境参数_T-BPS_DFILE_T3_红字客户化.xlsx")).get("xl/worksheets/sheet2.xml")).getDocumentElement().getTextContent();
             assertTrue(customerXml.contains("replacement"));assertTrue(customerXml.contains("post_dir"));assertFalse(customerXml.contains("obsolete"));
-            Map<String,byte[]> tsf=ZipTestUtils.entries(ZipTestUtils.tsfArchive(release,"T-BPS_V02.0D_B30.1"));
+            Map<String,byte[]> tsf=ZipTestUtils.entries(ZipTestUtils.tsfArchive(release));
             assertTrue(tsf.entrySet().stream().anyMatch(e->e.getKey().endsWith("/t20382-linecn-bootstrap.jar")&&Arrays.equals(e.getValue(),"online-new".getBytes(StandardCharsets.UTF_8))));
             assertTrue(tsf.entrySet().stream().anyMatch(e->e.getKey().endsWith("/t20382-csptcn-bootstrap.jar")&&Arrays.equals(e.getValue(),"web-original".getBytes(StandardCharsets.UTF_8))));
         } finally {discard(prepared);}
@@ -87,9 +87,9 @@ class SupplementReleaseTest {
         } finally {discard(prepared);}
     }
 
-    @Test void prepareWithoutAnyExecutionUploadStillReportsMissingCode() throws Exception {
+    @Test void prepareWithoutExecutionCodeOrConfigurationReportsMissingContent() throws Exception {
         String body=mvc.perform(prepareWithoutArchive()).andExpect(status().isBadRequest()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
-        assertTrue(body.contains("请上传执行码"),body);
+        assertTrue(body.contains("执行码或参数配置"),body);
     }
 
     @Test void cachedPatchUploadsOnlyChangesPreservesConfigurationAndRollsBackFailures() throws Exception {

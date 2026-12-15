@@ -37,9 +37,11 @@ export function createConfigurationUi(onChange) {
     const specs = catalog[level === 'file' ? 'fileFiles' : 'applicationFiles'];
     box.replaceChildren();
     for (const spec of specs) {
-      const item = document.createElement('div'); item.textContent = spec.uploadName; box.append(item);
+      const item = document.createElement('div');
+      item.textContent = level === 'file' ? spec.uploadName : [spec.uploadName, ...(spec.uploadAliases || [])].join('、');
+      box.append(item);
     }
-    if (level === 'application') { const item = document.createElement('div'); item.textContent = '参数客户化信息.xlsx'; box.append(item); }
+    if (level === 'application') { const item = document.createElement('div'); item.textContent = catalog.customizationName || '参数客户化信息.xlsx'; box.append(item); }
   }
   for (const level of ['file', 'application']) {
     const input = $(level === 'file' ? 'file-config-upload' : 'application-config-upload');
@@ -55,21 +57,24 @@ export function createConfigurationUi(onChange) {
   $('configuration-version').addEventListener('input', changed);
   return {
     async load(info, signal) {
-      if (catalog?.module === info.moduleEnglishName) return;
-      const response = await fetch(`/api/configuration/catalog?version=${encodeURIComponent(info.version)}`, { signal });
+      const response = await fetch(`/api/configuration/catalog?version=${encodeURIComponent(info.version)}`, { signal, cache: 'no-store' });
       if (!response.ok) throw new Error('参数配置组件加载失败，请刷新页面重试');
       const next = await response.json(); if (signal.aborted) return;
-      const dropped = batches.file.length + batches.application.length, previous = catalog?.module;
-      catalog = next; batches.file = []; batches.application = [];
+      const previous = catalog?.module;
+      catalog = next;
+      const switched = previous !== next.module;
+      const dropped = switched ? batches.file.length + batches.application.length : 0;
+      if (switched) { batches.file = []; batches.application = []; }
       // Files of another module cannot be reused; say so instead of clearing them silently.
       const reset = $('configuration-reset-notice');
-      reset.hidden = !dropped;
-      reset.textContent = dropped ? `产品模块已从 ${previous} 变为 ${catalog.module}，已清除之前选择的 ${dropped} 个参数配置文件，请按新模块重新选择。` : '';
+      if (switched) {
+        reset.hidden = !dropped;
+        reset.textContent = dropped ? `产品模块已从 ${previous} 变为 ${catalog.module}，已清除之前选择的 ${dropped} 个参数配置文件，请按新模块重新选择。` : '';
+      }
       $('file-config-upload').value = ''; $('application-config-upload').value = '';
       $('file-config-upload').disabled = !catalog.fileLevelEnabled; $('application-config-upload').disabled = false;
-      $('file-config-notice').textContent = catalog.fileLevelEnabled
-        ? '一次选择本次涉及的所有 XML，文件名需包含组件和 fj/fk 节点，系统自动识别。'
-        : '国内和海外文件网关不支持文件级参数发布。';
+      $('file-config-notice').hidden = catalog.fileLevelEnabled;
+      $('file-config-notice').textContent = catalog.fileLevelEnabled ? '' : '当前模块不支持文件级参数发布。';
       $('file-config-names').hidden = !catalog.fileLevelEnabled;
       examples('file'); examples('application'); changed();
     },
@@ -84,8 +89,10 @@ export function createConfigurationUi(onChange) {
     appendTo(data) {
       if (!this.enabled()) return;
       data.append('configurationVersion', $('configuration-version').value.trim());
+      data.append('validateConfigurationNames', 'true');
       for (const [slot, file] of this.activeFiles()) data.append(slot, file, file.name);
     },
     preview() { return [batches.file.length ? '文件级配置/' : '', batches.application.length ? '应用级配置/' : ''].filter(Boolean); },
+    directories() { return catalog?.directories; },
   };
 }

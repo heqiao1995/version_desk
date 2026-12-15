@@ -21,7 +21,7 @@ curl --fail-with-body -X POST http://localhost:8080/api/release/pack \
 
 PowerShell 使用 curl.exe；成功是 application/zip，失败是 JSON error，勿将失败响应当作 ZIP。组件自动识别，无须提交 moduleType 或模块列表；海外 online JAR 同时归入 cd/ol。SQL/Shell 使用 UTF-8，原 install.sh 由系统重建。批次原文与环境保存在服务端打包信息中；当前环境不改写连接配置或制品。
 
-完整归档路径为 `exe/script/version_sql_{安全批次名}.zip`、`exe/tsf/{yyyyMMddHHmmss}_T-BPS_{英文模块名}_tsf.zip`、`exe/deployflow/` 和 `reldoc/`。无应用制品时 tsf/ 为空。流程表默认生成；可用可选 multipart 字段 `deployFlow` 上传手工 XLSX，原文件内容随包交付。页面及服务端报告提示问题，不因业务规则不符阻止打包。单独校验使用相同字段 POST `/api/release/deployflow/validate`，详细规则见 [流程编排](DEPLOYFLOW.md)。旧 JSON 接口示例及原有限制如下。
+完整归档路径为 `exe/script/version_sql_{安全批次名}.zip`、`exe/{yyyyMMddHHmmss}_T-BPS_{英文模块名}_tsf.zip`、`exe/deployflow/` 和 `reldoc/`。TSF ZIP 随实际应用制品生成。流程表默认生成，也可用可选 multipart 字段 `deployFlow` 上传手工 XLSX，原文件内容随包交付。页面及服务端报告给出业务规则校验建议，用户可继续打包。单独校验使用相同字段 POST `/api/release/deployflow/validate`，详细规则见 [流程编排](DEPLOYFLOW.md)。下文为旧 JSON 接口示例及其限制。
 
 大包页面使用同样的 multipart 字段调用 POST `/api/release/prepare`，返回 JSON 中的 validation 为校验报告，downloadUrl 为直接下载地址；之后校验与下载不再上传文件。GET `/api/release/prepared/{token}` 检查是否可用，DELETE 同地址主动清理。缓存最长 30 分钟、最近两份，过期为 410；组包忙时为 429。原 `/api/release/pack` 仍一次上传直接下载，服务端同样使用磁盘 ZIP 和文件流。执行码上限 500 MB、总请求 600 MB，旧 Base64 JSON 接口不建议用于大包。
 

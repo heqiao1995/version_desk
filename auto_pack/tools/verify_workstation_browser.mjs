@@ -16,7 +16,7 @@ async function initial(file){
 }
 async function pack(code,file,number='B90.1'){
   await nav('pack');await page.locator('#version').fill(`T-BPS_V${code}_${number}`);await page.locator('#version').blur();
-  await page.locator('#batchNo').fill('27年1月独立批次');await page.locator('input[name=environment][value=T3]').check();await page.locator('#code-file').setInputFiles(file);
+  await page.locator('#batchNo').fill('27年1月独立批次');await page.locator('#pack-environment').selectOption('T3');await page.locator('#code-file').setInputFiles(file);
   const preparedReply=page.waitForResponse(reply=>reply.request().method()==='POST'&&reply.url().endsWith('/api/release/prepare'));
   const registeredReply=page.waitForResponse(reply=>reply.request().method()==='POST'&&reply.url().endsWith('/api/workstation/versions'));
   const download=page.waitForEvent('download');await page.locator('#pack-button').click();const prepared=await(await preparedReply).json(),response=await registeredReply;

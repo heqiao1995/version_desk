@@ -63,6 +63,48 @@ class BulkEditTest {
         assertNull(entry("01OLD").getLastEditedAt());
     }
 
+    @Test void singleInterfaceEditKeepsIdenticalKeysInTheSameSheetIndependent() throws Exception {
+        byte[] workbook = XlsxTables.build("BOCS-OSS", Arrays.asList("系统标识", "文件类型", "文件名称", "文本正则"),
+                Arrays.asList(Arrays.asList("21", "CASQ", "第一行", "^first$"), Arrays.asList("21", "CASQ", "第二行", "^second$")));
+        store.importBaseline("OFILE", new MockMultipartFile("file", "初版.xlsx", "application/octet-stream", workbook));
+        FieldEdit edit = new FieldEdit();
+        edit.setApsysid("21CASQ");edit.setSheet("BOCS-OSS");edit.setSourceRow("3");
+        edit.setFields(Collections.singletonMap("文本正则", "^changed$"));
+        long revision = ((Number)store.summary("OFILE", true).get("revision")).longValue();
+        store.editInterfaces("OFILE", revision, Collections.singletonList(edit));
+        store.close();store = open();
+        Map<String,Object> summary = store.summary("OFILE", true);
+        Entry entry = (Entry)((List<?>)summary.get("entries")).get(0);
+        assertEquals("^first$", entry.getVariants().get(0).get("文本正则"));
+        assertEquals("^changed$", entry.getVariants().get(1).get("文本正则"));
+        assertEquals("^first$", entry.getFields().get("文本正则"));
+        edit.setSourceRow("4");
+        assertThrows(IllegalArgumentException.class, () -> store.editInterfaces("OFILE", ((Number)summary.get("revision")).longValue(), Collections.singletonList(edit)));
+    }
+
+    @Test void interfacesAreAddedAndDeletedOnThePageAndSurviveARestart() throws Exception {
+        store.importBaseline("DFILE", new MockMultipartFile("file", "初版.xlsx", "application/octet-stream", WorkstationFixtures.baseline()));
+        String system = entry("01OLD").getSystemName();
+        Map<String, String> fields = new LinkedHashMap<>();fields.put("系统", system);fields.put("系统标识", "01");fields.put("文件类型", "NEWTYPE");fields.put("文件名称", "页面新增");
+        FieldEdit add = new FieldEdit();add.setCreate(true);add.setFields(fields);
+        store.editInterfaces("DFILE", revision(), Collections.singletonList(add));
+        Entry created = entry("01NEWTYPE");
+        assertEquals("页面新增", created.getFields().get("文件名称"));assertEquals(system, created.getSystemName());assertEquals("NEWTYPE", created.getFileType());assertFalse(created.isDeleted());assertNotNull(created.getLastEditedAt());
+        // The same key again, or a missing system, is refused.
+        assertThrows(IllegalArgumentException.class, () -> store.editInterfaces("DFILE", revision(), Collections.singletonList(add)));
+        FieldEdit noType = new FieldEdit();noType.setCreate(true);noType.setFields(Collections.singletonMap("系统", system));
+        assertThrows(IllegalArgumentException.class, () -> store.editInterfaces("DFILE", revision(), Collections.singletonList(noType)));
+        // Delete, kept across a restart; adding it again brings it back.
+        FieldEdit delete = new FieldEdit();delete.setApsysid("01NEWTYPE");delete.setDeleted(true);
+        store.editInterfaces("DFILE", revision(), Collections.singletonList(delete));
+        assertTrue(entry("01NEWTYPE").isDeleted());
+        assertThrows(IllegalArgumentException.class, () -> store.editInterfaces("DFILE", revision(), Collections.singletonList(delete)));
+        store.close();store = open();assertTrue(entry("01NEWTYPE").isDeleted());
+        store.editInterfaces("DFILE", revision(), Collections.singletonList(add));assertFalse(entry("01NEWTYPE").isDeleted());
+        FieldEdit old = new FieldEdit();old.setApsysid("01OLD");old.setDeleted(true);
+        store.editInterfaces("DFILE", revision(), Collections.singletonList(old));assertTrue(entry("01OLD").isDeleted());
+    }
+
     @Test void versionsAreEditedTogetherAndAnInvalidRowChangesNothing() throws Exception {
         String first = id(register(41)), second = id(register(42));
         VersionUpdate a = update(first, "2612", "T3", "备注一"), b = update(second, "2612", null, null);
@@ -108,9 +150,63 @@ class BulkEditTest {
         assertNull(store.taskLedger().getTasks().get(2).getName());
     }
 
+    @Test void selectedTaskDeletionIsAtomicAndRemainsPending() throws Exception {
+        store.replaceProductionTasks("产品管理.xlsx", "已排期", Arrays.asList(task("2611", "M-1"), task("2611", "M-2"), task("2612", "M-3")));
+        List<ProductionTask> original = store.taskLedger().getTasks();
+        String first = original.get(0).getId(), last = original.get(2).getId();
+        assertThrows(ResponseStatusException.class, () -> store.removeProductionTasks(Arrays.asList(first, "missing")));
+        assertEquals(original, store.taskLedger().getTasks());
+        Map<String,Object> result = store.removeProductionTasks(Arrays.asList(first, last));
+        assertEquals(Collections.singletonList(original.get(1)), store.taskLedger().getTasks());
+        assertEquals(2, ((List<?>)((Map<?,?>)result.get("pending")).get("removed")).size());
+        assertEquals(original, store.taskLedger().getBase());
+        store.discardProductionTaskEdits();
+        assertEquals(original, store.taskLedger().getTasks());
+    }
+
+    @Test void taskBatchEditWritesOnlyTheCheckedFields() throws Exception {
+        // Fields kept from the document as they were (a long name with a line break, untrimmed content) are not checked or rewritten.
+        StringBuilder longName = new StringBuilder("第一行\n");for (int index = 0; index < 320; index++) longName.append('名');
+        ProductionTask original = task("2611", "M-1");original.setName(longName.toString());original.setContent("  改造内容  ");original.setFeatureDate("待定");
+        store.replaceProductionTasks("产品管理.xlsx", "已排期", Collections.singletonList(original));
+        TaskUpdate update = new TaskUpdate();update.setId(store.taskLedger().getTasks().get(0).getId());update.setFields(Collections.singletonMap("spDate", "2027-03-01"));
+        store.updateProductionTasks(Collections.singletonList(update));
+        ProductionTask after = store.taskLedger().getTasks().get(0);
+        assertEquals("2027-03-01", after.getSpDate());assertEquals("2611", after.getBatchNo());assertEquals("待定", after.getFeatureDate());
+        assertEquals(longName.toString(), after.getName());assertEquals("  改造内容  ", after.getContent());
+        // A checked field left empty clears that field only.
+        update.setFields(Collections.singletonMap("batchNo", ""));store.updateProductionTasks(Collections.singletonList(update));
+        assertNull(store.taskLedger().getTasks().get(0).getBatchNo());assertEquals("2027-03-01", store.taskLedger().getTasks().get(0).getSpDate());
+        update.setFields(Collections.<String, String>emptyMap());
+        assertThrows(IllegalArgumentException.class, () -> store.updateProductionTasks(Collections.singletonList(update)));
+    }
+
     private static ProductionTask task(String batch, String no) {ProductionTask task = new ProductionTask();task.setBatchNo(batch);task.setTaskNo(no);return task;}
     private static VersionUpdate update(String id, String batch, String environment, String note) {VersionUpdate update = new VersionUpdate();update.setId(id);update.setBatchNo(batch);update.setEnvironment(environment);update.setNote(note);return update;}
     private long revision() {return ((Number) store.summary("DFILE", true).get("revision")).longValue();}
+    @Test void checkedVersionsDownloadInOneZipAndDeleteTogether() throws Exception {
+        String first = id(register(51)), second = id(register(52)), third = id(register(53));
+        org.springframework.mock.web.MockHttpServletResponse one = new org.springframework.mock.web.MockHttpServletResponse();
+        store.downloadVersions(Collections.singletonList(first), one);
+        assertEquals("application/zip", one.getContentType());assertTrue(one.getHeader("Content-Disposition").contains("T-BPS_V02.0D_B51.zip"));
+        org.springframework.mock.web.MockHttpServletResponse many = new org.springframework.mock.web.MockHttpServletResponse();
+        store.downloadVersions(Arrays.asList(first, second, first), many);
+        List<String> names = new ArrayList<>();
+        try (ZipInputStream zip = new ZipInputStream(new ByteArrayInputStream(many.getContentAsByteArray()), StandardCharsets.UTF_8)) {
+            for (ZipEntry entry; (entry = zip.getNextEntry()) != null;) {names.add(entry.getName());try (ZipInputStream inner = new ZipInputStream(new NonClosing(zip))) {assertNotNull(inner.getNextEntry());}}
+        }
+        assertEquals(Arrays.asList("T-BPS_V02.0D_B51.zip", "T-BPS_V02.0D_B52.zip"), names);
+        // A published version refuses the whole delete; unpublished ones go together.
+        store.importBaseline("DFILE", new MockMultipartFile("file", "初版.xlsx", "application/octet-stream", WorkstationFixtures.baseline()));
+        PublishRequest publish = new PublishRequest();publish.setRevision(store.preview(third).getRevision());store.publish(third, publish);
+        assertThrows(ResponseStatusException.class, () -> store.deleteVersions(versionRevision(), Arrays.asList(first, third)));
+        assertEquals(3, store.versions().size());
+        assertThrows(ResponseStatusException.class, () -> store.deleteVersions(versionRevision() - 1, Arrays.asList(first, second)));
+        store.deleteVersions(versionRevision(), Arrays.asList(first, second));
+        assertEquals(Collections.singletonList(third), store.versions().stream().map(item -> item.get("id")).collect(java.util.stream.Collectors.toList()));
+    }
+    private static final class NonClosing extends FilterInputStream {NonClosing(InputStream in) {super(in);} @Override public void close() {}}
+
     private long versionRevision() {List<Map<String, Object>> versions = store.versions();return ((Number) versions.get(0).get("revision")).longValue();}
     private Map<String, Object> version(String id) {return store.versions().stream().filter(item -> id.equals(item.get("id"))).findFirst().orElseThrow(AssertionError::new);}
     @SuppressWarnings("unchecked") private Entry entry(String id) {return ((List<Entry>) store.summary("DFILE", true).get("entries")).stream().filter(item -> item.getApsysid().equals(id)).findFirst().orElse(null);}

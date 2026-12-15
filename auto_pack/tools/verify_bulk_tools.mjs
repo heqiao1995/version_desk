@@ -79,6 +79,15 @@ try {
     assert.match(await page.locator('#version-records tr').filter({ has: page.locator('td:first-child', { hasText: new RegExp(`^${name.replace(/\./g, '\\.')}$`) }) }).textContent(), new RegExp(`批量备注${index + 1}`));
   }
   const versionExport = await download(page.getByRole('button', { name: '导出版本筛选结果' }));assert.match(path.basename(versionExport), /^版本发布清单_/);
+  // Download and delete moved from the rows to the tools bar: two checked versions download as one ZIP holding both packages.
+  assert.equal(await page.locator('#version-records .ws-row-actions').filter({ hasText: /下载|删除记录/ }).count(), 0);
+  for (const name of names) await page.locator('#version-records tr').filter({ has: page.locator('td:first-child', { hasText: new RegExp(`^${name.replace(/\./g, '\\.')}$`) }) }).locator('td').first().locator('input[type=checkbox]').check();
+  assert.equal(await page.getByRole('button', { name: '下载勾选的版本包' }).textContent(), '下载 2 个');
+  assert.equal(await page.getByRole('button', { name: '删除勾选的版本记录' }).textContent(), '删除记录 2 条');
+  await page.screenshot({ path: 'target/design-review/bulk-version-actions.png', fullPage: false });
+  const bundle = await download(page.getByRole('button', { name: '下载勾选的版本包' }));assert.match(path.basename(bundle), /^版本包_\d{4}-\d{2}-\d{2}\.zip$/);
+  const zipped = await fs.readFile(bundle);for (const version of versions.filter(item => names.includes(item.version))) assert.ok(zipped.includes(Buffer.from(version.fileName)), version.fileName);
+  await page.locator('#version-bulk').getByRole('button', { name: '清除勾选' }).click();
 
   // 3. Interface summary: import the baseline, then edit one row's file name and the channel of the filtered rows.
   const upload = await page.request.post(origin + '/api/workstation/interfaces/DFILE/baseline', { multipart: { file: { name: 'baseline.xlsx', mimeType: 'application/octet-stream', buffer: await fs.readFile(baseline) } } });
@@ -96,9 +105,24 @@ try {
   assert.equal(after.fields['文件名称'], '页面批量改名');assert.ok(after.lastEditedAt);
   assert.match(await page.locator('#interface-records tr').first().textContent(), /页面批量改名.*页面修改/);
   const interfaceExport = await download(page.getByRole('button', { name: '导出接口筛选结果' }));
-  // Other views export but do not edit.
-  await page.locator('#interface-view-permissions').click();
-  assert.equal(await page.getByRole('button', { name: '批量修改接口' }).isDisabled(), true);
+  // Add an interface with the form and delete it again.
+  await page.getByRole('button', { name: '新增接口', exact: true }).click();
+  const addForm = page.locator('#interface-bulk form[aria-label="新增接口"]');
+  await addForm.getByLabel('新增的系统', { exact: true }).fill(after.systemName);await addForm.getByLabel('新增的系统标识').fill('88');await addForm.getByLabel('新增的文件类型').fill('PAGETYPE');
+  await page.screenshot({ path: 'target/design-review/interface-add.png', fullPage: false });
+  await addForm.getByRole('button', { name: '新增接口' }).click();await notice('已新增接口');
+  const created = (await json('/api/workstation/interfaces/DFILE?includeDeleted=true')).entries.find(entry => entry.apsysid === '88PAGETYPE');
+  assert.ok(created && !created.deleted && created.lastEditedAt);
+  await page.locator('#interface-type-filter').fill('PAGETYPE');await page.waitForFunction(() => document.querySelectorAll('#interface-records tr').length === 1);
+  await page.locator('#interface-records tr').first().locator('td').first().locator('input[type=checkbox]').check();
+  await page.getByRole('button', { name: '删除勾选的接口' }).click();await notice('已删除 1 个接口');
+  assert.equal((await json('/api/workstation/interfaces/DFILE?includeDeleted=true')).entries.find(entry => entry.apsysid === '88PAGETYPE').deleted, true);
+  await page.locator('#reset-interface-filters').click();
+  for (const view of ['forward', 'permissions']) {
+    await page.locator(`[data-interface-view="${view}"]`).click();
+    assert.ok(await page.getByRole('button', { name: '批量修改接口' }).isEnabled());
+    assert.ok(await page.getByRole('button', { name: '导入更新接口' }).isEnabled());
+  }
   await page.screenshot({ path: 'target/design-review/bulk-interface-permissions.png', fullPage: false });
   assert.deepEqual(errors, []);
   console.log(JSON.stringify({ tasksEdited: picked, taskImport: imported.name, versions: names, interface: apsysid, exports: [exported, versionExport, interfaceExport].map(file => path.basename(file)) }));

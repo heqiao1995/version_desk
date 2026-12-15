@@ -68,6 +68,7 @@ public class InterfaceCatalogService {
 
     public Catalog apply(Catalog original,Version version,List<String> warnings) {
         Catalog catalog=copy(original);Set<String> affected=new LinkedHashSet<>();
+        DfilePublication dfile=usesDfileRules(version)?new DfilePublication(original,version):null;
         for(InterfaceSqlParser.Operation operation:version.getOperations()) {
             for(String id:operation.getKeys()) {
                 Map<String,String> values=operation.getValues();
@@ -83,7 +84,13 @@ public class InterfaceCatalogService {
                         if(entry==null||entry.isDeleted())throw new IllegalArgumentException("接口 "+id+" 不存在或已删除，无法按 UPDATE 修改");entry.getSql().putAll(values);
                     }
                     entry.setLastVersion(version.getVersion());entry.setLastVersionId(version.getId());entry.setLastImportId(null);entry.setLastImportName(null);entry.setLastEditedAt(null);entry.getSql().put("apsysid",id);
-                    fieldFromSql(entry,"fileregexp","文本正则");fieldFromSql(entry,"reserved2","营业时间");affected.add(id);
+                    if(!operation.getAction().equals("DELETE")){
+                        if(values.containsKey("fileregexp")||operation.getAction().equals("INSERT"))fieldFromSql(entry,"fileregexp","文本正则");
+                        if(values.containsKey("reserved2")||operation.getAction().equals("INSERT"))fieldFromSql(entry,"reserved2","营业时间");
+                        if(dfile!=null&&values.containsKey("script"))fieldFromSql(entry,"script","文件名称");
+                        if(dfile!=null&&values.containsKey("namerule"))fieldFromSql(entry,"namerule","文本格式");
+                    }
+                    affected.add(id);
                 }else if(operation.getTable().equals("wttfunction")) {
                     if(operation.getAction().equals("DELETE")){catalog.getFunctions().remove(id);continue;}
                     Permission permission=catalog.getFunctions().get(id);
@@ -95,14 +102,20 @@ public class InterfaceCatalogService {
                     if(operation.getAction().equals("INSERT")){permission.setFuncgrpid(null);permission.setEntry(null);}
                     if(values.containsKey("funcgrpid"))permission.setFuncgrpid(values.get("funcgrpid"));
                     if(values.containsKey("entry"))permission.setEntry(values.get("entry"));
-                }else {
+                }else if(operation.getTable().equals("bpsftpconf")){
                     if(operation.getAction().equals("DELETE"))catalog.getFtp().remove(id);
                     else {
                         Map<String,String> row=catalog.getFtp().get(id);
                         if(operation.getAction().equals("UPDATE")&&row==null){warning(warnings,"FTP 配置 bpsftpconf "+id+" 不在当前汇总中，UPDATE 在生产库预计影响 0 行，本条不改变汇总，请核对");continue;}
                         if(operation.getAction().equals("INSERT")&&row!=null)warning(warnings,"FTP 配置 bpsftpconf "+id+" 已存在，INSERT 在生产库可能主键冲突，汇总按新值覆盖，请核对");
+                        Map<String,String> changes=new LinkedHashMap<>(values);
+                        if(operation.getSourceService()!=null){
+                            Map<String,String> source=catalog.getFtp().get(operation.getSourceService());
+                            if(source==null)warning(warnings,"FTP "+id+" 从 "+operation.getSourceService()+" 复制，源服务未收录于台账，请在发布环境核对");
+                            else for(String column:operation.getCopiedFields())if(source.containsKey(column))changes.put(column,source.get(column));
+                        }
                         if(row==null){row=new LinkedHashMap<>();catalog.getFtp().put(id,row);}
-                        if(operation.getAction().equals("INSERT"))row.clear();row.putAll(values);row.put("srvcde",id);
+                        if(operation.getAction().equals("INSERT"))row.clear();row.putAll(changes);row.put("srvcde",id);
                     }
                 }
             }
@@ -119,10 +132,11 @@ public class InterfaceCatalogService {
                 else {entry.getFields().put(value.getKey(),value.getValue().trim());for(Map<String,String> variant:entry.getVariants())variant.put(value.getKey(),value.getValue().trim());}
             }
         }
+        if(dfile!=null)dfile.apply(catalog,version,warnings);
         linkPermissions(catalog,version.getModule(),warnings);
         for(Entry entry:catalog.getEntries().values()) {
             Entry before=original.getEntries().get(entry.getApsysid());
-            if(before!=null&&(!before.getPermissionIds().equals(entry.getPermissionIds())||!before.getPermissionNames().equals(entry.getPermissionNames())||!before.getPermissionGroups().equals(entry.getPermissionGroups())||!before.getPermissionSystems().equals(entry.getPermissionSystems()))) {entry.setLastVersion(version.getVersion());entry.setLastVersionId(version.getId());entry.setLastImportId(null);entry.setLastImportName(null);entry.setLastEditedAt(null);}
+            if(permissionsChanged(before,entry)) {entry.setLastVersion(version.getVersion());entry.setLastVersionId(version.getId());entry.setLastImportId(null);entry.setLastImportName(null);entry.setLastEditedAt(null);}
         }return catalog;
     }
     public Catalog applyImport(Catalog original,InterfaceImport event,List<String> warnings) {
@@ -163,23 +177,82 @@ public class InterfaceCatalogService {
     /** Fields edited on the page that a document or SQL also holds: the SQL value follows the field. */
     private static final Map<String,String> SQL_FIELDS=new LinkedHashMap<>();
     static {SQL_FIELDS.put("文本正则","fileregexp");SQL_FIELDS.put("营业时间","reserved2");}
+    static boolean matchesActiveSourceRow(Map<String,String> row,String sheet,String sourceRow) {
+        return Objects.equals(sheet,row.get("_sheet"))&&Objects.equals(sourceRow,row.get("_row"))&&!"true".equals(row.get("_deleted"));
+    }
     /** Applies field edits made on the page. An interface that no longer exists (a version was revoked) is skipped with a warning. */
     public Catalog applyEdit(Catalog original,InterfaceEdit edit,List<String> warnings) {
         Catalog catalog=copy(original);
         for(FieldEdit change:edit.getEdits()) {
+            if (change.getFuncid() != null) {
+                Permission permission = catalog.getFunctions().get(change.getFuncid());
+                if (permission == null) {
+                    warning(warnings, "权限 " + change.getFuncid() + " 已不存在，本条修改不再生效");
+                    continue;
+                }
+                Map<String,String> fields = change.getFields();
+                if (fields.containsKey("权限分组ID")) permission.setFuncgrpid(fields.get("权限分组ID"));
+                if (fields.containsKey("权限名称")) permission.setEntry(fields.get("权限名称"));
+                continue;
+            }
+            if(Boolean.TRUE.equals(change.getCreate())){create(catalog,edit,change,warnings);continue;}
             Entry entry=catalog.getEntries().get(change.getApsysid());
+            if(change.getDeleted()!=null&&entry!=null&&change.getFields().isEmpty()){entry.setDeleted(change.getDeleted());entry.setLastEditedAt(edit.getEditedAt());continue;}
             if(entry==null||entry.isDeleted()){warning(warnings,"页面修改的接口 "+change.getApsysid()+" 已不存在或已删除，本条修改不再生效");continue;}
+            String sheet=change.getSheet(),sourceRow=change.getSourceRow();
             List<Map<String,String>> rows=new ArrayList<>();
-            for(Map<String,String> row:entry.getVariants())if(change.getSheet()==null||change.getSheet().equals(row.get("_sheet")))rows.add(row);
-            boolean main=change.getSheet()==null||entry.getVariants().isEmpty()||change.getSheet().equals(entry.getFields().get("_sheet"))||change.getSheet().equals(entry.getSystemName());
+            for(Map<String,String> row:entry.getVariants()) {
+                if(sourceRow!=null?matchesActiveSourceRow(row,sheet,sourceRow):(sheet==null||sheet.equals(row.get("_sheet"))))rows.add(row);
+            }
+            if(sourceRow!=null&&rows.size()!=1){warning(warnings,"页面修改的接口 "+change.getApsysid()+" 来源行已变化，本条修改不再生效");continue;}
+            boolean main=sourceRow!=null?matchesActiveSourceRow(entry.getFields(),sheet,sourceRow):
+                    sheet==null||entry.getVariants().isEmpty()||sheet.equals(entry.getFields().get("_sheet"))||sheet.equals(entry.getSystemName());
             for(Map.Entry<String,String> value:change.getFields().entrySet()) {
                 for(Map<String,String> row:rows)row.put(value.getKey(),value.getValue());
                 if(main)entry.getFields().put(value.getKey(),value.getValue());
                 if(SQL_FIELDS.containsKey(value.getKey())&&main)entry.getSql().put(SQL_FIELDS.get(value.getKey()),value.getValue());
             }
-            entry.setLastVersion(null);entry.setLastVersionId(null);entry.setLastImportId(null);entry.setLastImportName(null);entry.setLastEditedAt(edit.getEditedAt());
+            markEdited(entry, edit.getEditedAt());
         }
-        linkPermissions(catalog,edit.getModule(),warnings);return catalog;
+        linkPermissions(catalog,edit.getModule(),warnings);
+        for (Entry entry : catalog.getEntries().values()) {
+            if (permissionsChanged(original.getEntries().get(entry.getApsysid()), entry)) markEdited(entry, edit.getEditedAt());
+        }
+        return catalog;
+    }
+    private static boolean permissionsChanged(Entry before, Entry after) {
+        return before != null && (!before.getPermissionIds().equals(after.getPermissionIds())
+                || !before.getPermissionNames().equals(after.getPermissionNames())
+                || !before.getPermissionGroups().equals(after.getPermissionGroups())
+                || !before.getPermissionSystems().equals(after.getPermissionSystems()));
+    }
+
+    private static void markEdited(Entry entry, String time) {
+        entry.setLastVersion(null);
+        entry.setLastVersionId(null);
+        entry.setLastImportId(null);
+        entry.setLastImportName(null);
+        entry.setLastEditedAt(time);
+    }
+    /** The key of an interface added on the page: 系统标识 (two characters for known systems) followed by 文件类型. */
+    public static String newId(Map<String,String> fields) {
+        String code=text(fields.get("系统标识")).trim(),type=text(fields.get("文件类型")).trim();
+        if(code.isEmpty()||type.isEmpty())throw new IllegalArgumentException("新增接口须填写系统标识和文件类型");
+        String id=systemId(code)+type;if(id.length()>150||id.chars().anyMatch(Character::isISOControl))throw new IllegalArgumentException("接口系统标识/文件类型无效");return id;
+    }
+    /** Adds an interface (or restores a deleted one with the same key); the system is the source sheet name, as in the imported summary. */
+    private void create(Catalog catalog,InterfaceEdit edit,FieldEdit change,List<String> warnings) {
+        String id=newId(change.getFields()),system=text(change.getFields().get("系统")).trim();Entry entry=catalog.getEntries().get(id);
+        if(entry!=null&&!entry.isDeleted()){warning(warnings,"页面新增的接口 "+id+" 已存在，本条新增不再生效");return;}
+        if(entry==null){entry=new Entry();entry.setApsysid(id);catalog.getEntries().put(id,entry);}
+        entry.setDeleted(false);entry.setSystemCode(systemId(text(change.getFields().get("系统标识")).trim()));entry.setFileType(text(change.getFields().get("文件类型")).trim());
+        entry.setSystemName(system);entry.setSystemGroup(system.isEmpty()?"":group(edit.getModule(),system));entry.setSystemNames(system.isEmpty()?new ArrayList<>():new ArrayList<>(Collections.singletonList(system)));
+        entry.setFields(new LinkedHashMap<>());entry.setVariants(new ArrayList<>());entry.setSql(new LinkedHashMap<>());
+        for(Map.Entry<String,String> value:change.getFields().entrySet()) {
+            entry.getFields().put(value.getKey(),value.getValue());
+            if(SQL_FIELDS.containsKey(value.getKey()))entry.getSql().put(SQL_FIELDS.get(value.getKey()),value.getValue());
+        }
+        entry.getFields().put("系统标识",entry.getSystemCode());entry.setLastVersion(null);entry.setLastVersionId(null);entry.setLastImportId(null);entry.setLastImportName(null);entry.setLastEditedAt(edit.getEditedAt());
     }
     public List<Change> importChanges(Catalog before,Catalog after) {
         List<Change> result=new ArrayList<>();for(Change change:changes(before,after))if(!Objects.equals(content(change.getBefore()),content(change.getAfter()))){if(change.getBefore()!=null&&change.getBefore().isDeleted()&&change.getAfter()!=null&&change.getAfter().isDeleted())change.setAction("修改");result.add(change);}return result;
@@ -263,12 +336,24 @@ public class InterfaceCatalogService {
         return expected.isMissingNode()||expected.isNull()||expected.asText().equals(group);
     }
     private Entry newEntry(String id,Catalog catalog,Version version) {
-        if(!id.matches("[0-9]{2}[A-Za-z0-9_.-]+"))throw new IllegalArgumentException("新增接口 "+id+" 无法按两位系统标识识别，请先在初版中提供明确映射");
-        Entry entry=new Entry();entry.setApsysid(id);entry.setSystemCode(id.substring(0,2));entry.setFileType(id.substring(2));entry.setSystemGroup("");entry.setSystemName("");
-        Map<String,Entry> systems=new LinkedHashMap<>();for(Entry existing:catalog.getEntries().values())if(systemId(existing.getSystemCode()).equals(id.substring(0,2)))systems.put(existing.getSystemName(),existing);
+        Set<String> prefixes=new LinkedHashSet<>();
+        if(usesDfileRules(version))for(Entry existing:catalog.getEntries().values()){
+            String code=systemId(text(existing.getSystemCode()));
+            if(!code.isEmpty()&&id.startsWith(code)&&id.length()>code.length())prefixes.add(code);
+        }
+        String prefix=prefixes.size()==1?prefixes.iterator().next():null;
+        if(prefixes.isEmpty()&&id.matches("[0-9]{2}[A-Za-z0-9_.-]+"))prefix=id.substring(0,2);
+        if(prefix==null||!id.substring(prefix.length()).matches("[A-Za-z0-9_.-]+"))
+            throw new IllegalArgumentException("新增接口 "+id+" 无法唯一识别系统标识和文件类型，请核对初版系统映射");
+        Entry entry=new Entry();entry.setApsysid(id);entry.setSystemCode(prefix);entry.setFileType(id.substring(prefix.length()));entry.setSystemGroup("");entry.setSystemName("");
+        Map<String,Entry> systems=new LinkedHashMap<>();for(Entry existing:catalog.getEntries().values())if(systemId(existing.getSystemCode()).equals(prefix))systems.put(existing.getSystemName(),existing);
         if(systems.size()==1){Entry system=systems.values().iterator().next();entry.setSystemCode(system.getSystemCode());entry.setSystemName(system.getSystemName());entry.setSystemGroup(system.getSystemGroup());}
         if(!entry.getSystemName().isEmpty())entry.getSystemNames().add(entry.getSystemName());
         entry.getFields().put("系统标识",entry.getSystemCode());entry.getFields().put("文件类型",entry.getFileType());entry.getFields().put("投产批次",version.getBatchNo());return entry;
+    }
+    private static boolean usesDfileRules(Version version){
+        // A legacy publication replays the fields and rules that were actually confirmed at its publication.
+        return "DFILE".equals(version.getModule())&&(!version.isPublished()||version.getDfileAnalysisVersion()>0);
     }
     private void fieldFromSql(Entry entry,String sql,String header){if(entry.getSql().containsKey(sql)){String value=text(entry.getSql().get(sql));entry.getFields().put(header,value);for(Map<String,String> row:entry.getVariants())row.put(header,value);}}
     private String group(String module,String sheet){return definitions.path(module).path(sheet).path("group").asText(sheet);}

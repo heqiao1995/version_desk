@@ -1,6 +1,7 @@
 package com.autopack.service;
 
 import com.autopack.dto.TsfPackRequest;
+import com.autopack.dto.ProductProfile;
 import com.autopack.enums.TsfModuleType;
 import com.autopack.util.FileUtils;
 import com.autopack.util.RequestChecks;
@@ -10,6 +11,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.compress.archivers.zip.ZipArchiveEntry;
 import org.apache.commons.compress.archivers.zip.ZipArchiveOutputStream;
 import org.springframework.stereotype.Service;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import java.io.*;
 import java.nio.charset.StandardCharsets;
@@ -38,9 +40,19 @@ import java.util.stream.Collectors;
 @Slf4j
 @Service
 public class TsfPackService {
+    private final SystemSettings settings;
+
+    public TsfPackService() { this(null); }
+    @Autowired public TsfPackService(SystemSettings settings) { this.settings = settings; }
 
     /** Full release path: binaries and the TSF ZIP stay on disk, never Base64 encoded. */
     public void writeTsfFiles(String version, List<TsfModuleType> modules, Map<String, Path> artifacts, Path output) throws IOException {
+        Map<String,Path> byComponent = new java.util.LinkedHashMap<>();
+        for (TsfModuleType module : modules) byComponent.put(module.getCode(), artifacts.get(module.getArtifactName()));
+        writeTsfFiles(version, modules, byComponent, new DeliveryLayout(), output);
+    }
+
+    public void writeTsfFiles(String version, List<TsfModuleType> modules, Map<String, Path> artifacts, DeliveryLayout layout, Path output) throws IOException {
         String suffix = TsfModuleType.getRootDirSuffix(modules);
         if (!ModuleType.fromCode(ReleaseVersion.parse(version).getModuleCode()).getEnglishName().equals(suffix))
             throw new IllegalArgumentException("TSF 组件与版本号中的模块不一致");
@@ -48,9 +60,10 @@ public class TsfPackService {
         try (ZipArchiveOutputStream zip = new ZipArchiveOutputStream(output.toFile())) {
             zip.setEncoding("UTF-8"); zip.setLevel(1);
             for (TsfModuleType module : modules) {
-                Path file = artifacts.get(module.getArtifactName());
-                if (file == null || Files.size(file) == 0) throw new IllegalArgumentException("缺少组件制品或制品为空：" + module.getArtifactName());
-                String relative = module.getFolderName() + "/" + module.getArtifactName();
+                ProductProfile.ArtifactRule rule = layout.artifact(module);
+                Path file = artifacts.get(module.getCode());
+                if (file == null || Files.size(file) == 0) throw new IllegalArgumentException("缺少组件制品或制品为空：" + rule.getFileName());
+                String relative = rule.getDirectory() + "/" + rule.getFileName();
                 ZipArchiveEntry entry = new ZipArchiveEntry(relative); entry.setSize(Files.size(file));
                 zip.putArchiveEntry(entry); String md5 = FileUtils.copyWithMD5(file, zip); zip.closeArchiveEntry();
                 listing.append(relative).append(":").append(md5).append("\n");
@@ -124,6 +137,7 @@ public class TsfPackService {
      */
     private byte[] createTsfZipBundle(TsfPackRequest request, List<TsfModuleType> moduleTypes) throws IOException {
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        DeliveryLayout layout = settings == null ? new DeliveryLayout() : settings.delivery();
 
         try (ZipArchiveOutputStream zaos = new ZipArchiveOutputStream(baos)) {
 
@@ -132,8 +146,9 @@ public class TsfPackService {
 
             // 1. 添加各模块文件夹及文件
             for (TsfModuleType moduleType : moduleTypes) {
-                String folderName = moduleType.getFolderName() + "/";
-                String artifactName = moduleType.getArtifactName();
+                ProductProfile.ArtifactRule rule = layout.artifact(moduleType);
+                String folderName = rule.getDirectory() + "/";
+                String artifactName = rule.getFileName();
 
                 // 获取文件内容
                 byte[] fileBytes = getModuleFileBytes(request, artifactName);

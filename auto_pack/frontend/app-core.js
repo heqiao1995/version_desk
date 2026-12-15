@@ -54,8 +54,8 @@ export function validateFlowUpload(file) {
 }
 
 export function packBlockers({ version = '', versionReady = false, versionLoading = false, versionError = '',
-  batch = '', file = null, uploadError = '', environment = '', configurationError = '',
-  configurationMatches = true, supplementError = '', flowError = '', hasLoose = false } = {}) {
+  batch = '', file = null, uploadError = '', configurationError = '',
+  configurationMatches = true, supplementError = '', flowError = '', hasLoose = false, hasConfiguration = false } = {}) {
   const reasons = [];
   const add = (field, message) => { if (message) reasons.push(`${field}：${message}`); };
   if (!version.trim()) add('版本号', '请填写完整版本号，例如 T-BPS_V02.0D_B30.1');
@@ -63,9 +63,8 @@ export function packBlockers({ version = '', versionReady = false, versionLoadin
   else if (versionLoading) add('版本号', '正在识别版本及加载组件，请稍候');
   else if (!versionReady) add('版本号', '尚未识别成功，请重新输入版本号或点击“填入示例”');
   add('投产批次', validateBatch(batch));
-  if (!environment) add('测试环境', '请选择 T1–T5 中的一个环境');
-  // A main ZIP is optional: loose SQL / Shell / JAR files alone are a valid execution upload.
-  add('执行码', uploadError || (file ? validateUpload(file) : hasLoose ? '' : '请上传执行码（ZIP、SQL、Shell 或 JAR）'));
+  if (!file && !hasLoose && !hasConfiguration && !uploadError) add('交付内容', '请上传执行码或参数配置');
+  add('执行码', uploadError || (file ? validateUpload(file) : ''));
   add('执行码', supplementError);
   add('流程编排', flowError);
   add('参数配置', configurationError || (!configurationMatches ? '上传配置所属模块与当前版本不一致，请重新选择配置文件' : ''));
@@ -77,13 +76,17 @@ export function flowIssueText(issue) {
   return `${location ? `${location}：` : ''}${issue.message}`;
 }
 
-export function buildPackagePreview(version, batch, hasFile, moduleEnglishName, environment = 'T1') {
+export function buildPackagePreview(version, batch, hasFile, moduleEnglishName, environment, directories) {
   const root = version || '完整版本号';
+  const environmentSuffix = environment ? `_${environment}` : '';
   return {
     archive: `${root}.zip`,
+    sqlDirectory: directories?.sql ?? 'script', tsfDirectory: directories?.tsf ?? '',
+    flowDirectory: directories?.flow ?? 'deployflow', configDirectory: directories?.configuration ?? 'param/参数配置',
+    documentDirectory: directories?.documents ?? '',
     script: hasFile ? `version_sql_${sqlBatchFileName(batch) || '批次号'}.zip` : 'SQL 与 Shell 脚本包',
     tsf: hasFile ? `生成时间_T-BPS_${moduleEnglishName || '英文模块名'}_tsf.zip` : '',
-    workbook: `环境参数_T-BPS_${moduleEnglishName || '英文模块名'}_${environment}_红字客户化.xlsx`,
+    workbook: `环境参数_T-BPS_${moduleEnglishName || '英文模块名'}${environmentSuffix}_红字客户化.xlsx`,
     flow: `T-BPS_${({ DFILE: 'D-FILE', OFILE: 'O-FILE' })[moduleEnglishName] || moduleEnglishName || '模块名'}_${safeBatchFileName(batch) || '批次号'}_流程编排.xlsx`,
   };
 }

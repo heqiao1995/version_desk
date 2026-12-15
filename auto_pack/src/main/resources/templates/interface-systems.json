@@ -153,6 +153,15 @@
       "permissionGroup": null
     }
   },
+  "OFILE": {
+    "核心银行系统(BANCS（trickle feed）)": { "group": "BANCS" },
+    "全球统一支付平台": { "group": "GUPP" },
+    "海外借记卡": { "group": "GDS" },
+    "客户信息服务系统（CTIS）": { "group": "CTIS" },
+    "反洗钱(AMLMAS)": { "group": "AMLMAS" },
+    "分行特色系统(OIBS)": { "group": "OIBS" },
+    "全球现金管理平台(GCMS)": { "group": "GCMS" }
+  },
   "permissionAliases": {
     "FCUS1": "FCUS",
     "FCRD2": "FCRD",

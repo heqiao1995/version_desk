@@ -8,21 +8,8 @@ function sameValues(current, next) {
   return Object.keys(current).length === keys.length && keys.every(key => current[key] === next[key]);
 }
 
-// Keep the existing upload/API adapters; Vue owns the reactive display regions.
+// The upload and API adapters update the Vue delivery preview.
 export function createWorkspaceView({ onSelectFile = () => {} } = {}) {
-  const version = new Vue({
-    el: '#version-details',
-    data: { info: null, badge: '自动解析' },
-    render(h) {
-      const info = this.info;
-      const detail = (title, value, note, id, noteId) => h('div', [h('span', title), h('strong', { attrs: { id } }, value), h('small', { attrs: { id: noteId } }, note)]);
-      return h('div', { class: ['version-details', { parsed: !!info }], attrs: { id: 'version-details', 'aria-live': 'polite' } }, [
-        detail('产品模块', info ? info.moduleName : '等待识别', info ? `${info.moduleCode} · ${info.moduleEnglishName}` : '支持四种产品模块', 'module-name', 'module-code'),
-        detail('版本类型', info ? info.versionTypeName : '等待识别', info ? `${info.versionType}${info.versionNumber}${info.supplementNumber != null ? ' · 补充版本' : ''}` : '支持 B / SP / PTF', 'version-type', 'version-number'),
-        h('span', { class: 'parse-badge', attrs: { id: 'parse-badge' } }, this.badge),
-      ]);
-    },
-  });
   const tree = new Vue({
     el: '#package-tree',
     data: { preview: null, hasFile: false, configurationNames: [], delivery: null, selected: [], busy: false },
@@ -42,17 +29,24 @@ export function createWorkspaceView({ onSelectFile = () => {} } = {}) {
       }
       const p = this.preview;
       const row = (className, text, style) => h('div', { class: className, style }, text);
-      const children = p ? [row('tree-folder', '├─ exe/'), row('tree-file', '├─ script/'),
-        row('tree-file', p.script, { paddingLeft: '45px' }), row('tree-file', '├─ tsf/'),
-        row('tree-file', this.hasFile ? `${p.tsf}（含组件时）` : '按识别的组件生成'), row('tree-file', '├─ deployflow/'), row('tree-file', p.flow)] : [];
-      if (p && this.configurationNames.length) children.push(row('tree-file', '├─ param/参数配置/'), ...this.configurationNames.map(name => row('tree-file', `　 ${name}`)));
-      if (p) children.push(row('tree-folder', '└─ reldoc/'), row('tree-file', p.workbook), row('tree-file', '脚本服务器分组__T-BPS_模块名_日期_时间.xlsx'));
+      const children = p ? [row('tree-folder', '├─ exe/')] : [];
+      const showExecution = this.hasFile || !this.configurationNames.length;
+      const branch = (directory, names) => {
+        if (directory) children.push(row('tree-file', `├─ ${directory}/`));
+        for (const name of names) children.push(row('tree-file', `${directory ? '' : '├─ '}${name}`, directory ? { paddingLeft: '45px' } : undefined));
+      };
+      if (p && showExecution) {
+        branch(p.sqlDirectory, [p.script]);
+        branch(p.tsfDirectory, [`${this.hasFile ? p.tsf : 'TSF ZIP'}（含组件时）`]);
+      }
+      if (p) branch(p.flowDirectory, [p.flow]);
+      if (p && this.configurationNames.length) branch(p.configDirectory, this.configurationNames);
+      if (p) children.push(row('tree-folder', '└─ reldoc/'));
+      if (p && showExecution) branch(p.documentDirectory, [p.workbook, '脚本服务器分组__T-BPS_模块名_日期_时间.xlsx']);
       return h('div', { class: 'tree', attrs: { id: 'package-tree', 'aria-live': 'polite' } }, children);
     },
   });
   return {
-    showVersion(info) { version.info = info; version.badge = info ? '已识别 ✓' : '自动解析'; },
-    setBadge(value) { version.badge = value; },
     // Callers pass fresh objects and arrays on every summary refresh; assign only real changes so Vue
     // does not re-render the whole delivery tree for each call.
     update(preview, hasFile, configurationNames, actual = {}) {
@@ -63,6 +57,6 @@ export function createWorkspaceView({ onSelectFile = () => {} } = {}) {
       const selected = actual.selected || [];if (!sameValues(tree.selected, selected)) tree.selected = selected;
       tree.busy = !!actual.busy;
     },
-    destroy() { version.$destroy(); tree.$destroy(); },
+    destroy() { tree.$destroy(); },
   };
 }

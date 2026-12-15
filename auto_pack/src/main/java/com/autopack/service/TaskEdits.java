@@ -18,6 +18,17 @@ final class TaskEdits {
         task.setFeatureDate(date(input.getFeatureDate(),"B包时间"));task.setSpDate(date(input.getSpDate(),"SP包时间"));
         return task;
     }
+    /** One field of a batch edit, checked on its own so the fields not edited stay exactly as they are. */
+    static String field(String key,String value) {
+        switch(key==null?"":key) {
+            case "batchNo":return text(value,"批次",40,false);
+            case "name":return text(value,"任务名称",300,false);
+            case "featureDate":return date(value,"B包时间");
+            case "spDate":return date(value,"SP包时间");
+            case "content":return multiline(value);
+            default:throw new IllegalArgumentException("不能批量修改的字段："+key);
+        }
+    }
     private static String text(String value,String label,int max,boolean required) {
         String trimmed=value==null?"":value.trim();
         if(trimmed.isEmpty()){if(required)throw new IllegalArgumentException("请填写"+label);return null;}

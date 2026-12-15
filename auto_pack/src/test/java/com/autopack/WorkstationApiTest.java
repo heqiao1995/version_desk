@@ -24,13 +24,16 @@ class WorkstationApiTest {
         java.util.regex.Matcher match=java.util.regex.Pattern.compile("styles\\.css\\?v=([0-9]{14})").matcher(html);
         assertTrue(match.find(),"Frontend resources must have a generated build version");String version=match.group(1);
         assertTrue(html.contains("/app.js?v="+version));
-        for(String asset:new String[]{"index.html","styles.css","app.js","workstation-ui.js","configuration-ui.js","workspace-view.js"}) {
+        assertTrue(html.contains("href=\"/user-guide.html\""));
+        for(String asset:new String[]{"index.html","styles.css","app.js","workstation-ui.js","configuration-ui.js","workspace-view.js","user-guide.html","user-guide.js","USER_GUIDE.md"}) {
             String body=mvc.perform(get("/"+asset).param("v",version)).andExpect(status().isOk()).andExpect(header().string("Cache-Control","no-store")).andReturn().getResponse().getContentAsString();
             assertFalse(body.contains("@frontend.asset.version@"),asset);
             if(asset.equals("app.js"))for(String dependency:new String[]{"app-core.js","configuration-ui.js","workspace-view.js","workstation-ui.js"})assertTrue(body.contains(dependency+"?v="+version),dependency);
             if(asset.equals("workstation-ui.js"))assertTrue(body.contains("app-core.js?v="+version));
             if(asset.equals("workspace-view.js"))assertTrue(body.contains("vendor/vue-2.6.14.esm.js?v="+version));
             if(asset.equals("configuration-ui.js"))assertTrue(body.contains("configuration-core.js?v="+version));
+            if(asset.equals("user-guide.html"))assertTrue(body.contains("user-guide.js?v="+version));
+            if(asset.equals("user-guide.js"))assertTrue(body.contains("/USER_GUIDE.md?v="+version));
         }
     }
     @Test void completedReleaseIsRegisteredAndProductionInventoryChangesOnlyAfterMarkingPublished() throws Exception {

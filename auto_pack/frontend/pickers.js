@@ -20,6 +20,18 @@ export function fuzzyScore(text, query) {
 
 function make(tag, className, text) { const node = document.createElement(tag);if (className) node.className = className;if (text !== undefined) node.textContent = text;return node; }
 
+/** Hide the native format hint while empty. Use the returned setter when loading a date from app state. */
+export function attachDateInput(input) {
+  const refresh = () => input.classList.toggle('date-empty', input.type === 'date' && !input.value && !input.validity.badInput);
+  input.addEventListener('input', refresh);
+  input.addEventListener('change', refresh);
+  refresh();
+  return value => {
+    input.value = value || '';
+    refresh();
+  };
+}
+
 /**
  * Date range on one calendar: the first click picks the start, the second the end (an earlier day restarts the range,
  * the same day twice gives a single day). The chosen dates are written to the two hidden inputs, which get an
@@ -35,8 +47,10 @@ export function attachDateRange(host, fromInput, toInput, label) {
   function emit() { for (const input of [fromInput, toInput]) input.dispatchEvent(new Event('input', { bubbles: true })); }
   function label_() {
     const from = fromInput.value, to = toInput.value;
-    trigger.textContent = from || to ? (from === to ? from : `${from || '…'} 至 ${to || '…'}`) : '选择日期范围';
-    trigger.classList.toggle('dr-empty', !from && !to);clear.hidden = !from && !to;
+    const text = from || to ? (from === to ? from : `${from || '…'} 至 ${to || '…'}`) : '';
+    trigger.textContent = text;
+    trigger.setAttribute('aria-label', text ? `${label}范围：${text}` : `选择${label}范围`);
+    clear.hidden = !text;
   }
   function render() {
     panel.replaceChildren();

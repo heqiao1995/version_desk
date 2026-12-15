@@ -16,7 +16,7 @@ for(const [module,code] of [['DFILE','02.0D'],['OFILE','02.0H'],['FILEGD','02.1D
   const previousPreparations=preparationCount;
   await page.goto(origin,{waitUntil:'networkidle'});
   await page.locator('#batchNo').fill(batch);
-  await page.locator('input[name=environment][value=T3]').check();
+  await page.locator('#pack-environment').selectOption('T3');
   const catalogPromise=page.waitForResponse(response=>response.url().includes('/api/configuration/catalog?'));
   await page.locator('#version').fill(`T-BPS_V${code}_B30.1`);await page.locator('#version').blur();
   const catalog=await (await catalogPromise).json();
@@ -37,6 +37,11 @@ for(const [module,code] of [['DFILE','02.0D'],['OFILE','02.0H'],['FILEGD','02.1D
   application.push({name:'参数客户化信息.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:await fs.readFile(path.join(input,'customization.xlsx'))});
   await page.locator('#application-config-upload').setInputFiles(application);
   if(catalog.fileLevelEnabled) {
+    const sample=catalog.fileFiles[0], short=sample.configName+'.xml';
+    await page.locator('#file-config-upload').setInputFiles([{name:short,mimeType:'application/xml',buffer:Buffer.from('<Configuration/>')}]);
+    await page.waitForFunction(name => document.getElementById('configuration-error').textContent.includes(name),short);
+    assert.equal(await page.locator('#pack-button').isEnabled(),false);
+    await page.locator('#file-config-files .file-row .remove-file').click();
     const xml=[];
     for(const spec of catalog.fileFiles) xml.push({name:spec.uploadName,mimeType:'application/xml',buffer:await fs.readFile(path.join(input,`node-${spec.node}.xml`))});
     await page.locator('#file-config-upload').setInputFiles(xml);

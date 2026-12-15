@@ -43,6 +43,7 @@ public class ReleasePackService {
     private final TsfPackService tsfPackService;
     private final ObjectMapper objectMapper;
     private final ParameterWorkbookService parameterWorkbookService;
+    private final SystemSettings systemSettings;
     private final ServerGroupWorkbookService serverGroupWorkbookService;
     private final DeployFlowService deployFlowService;
     private final ConfigurationPackService configurationPackService;
@@ -82,8 +83,8 @@ public class ReleasePackService {
     }
 
     /** Builds an SP release from loose files gathered from earlier packages; {@code extraInfo} is recorded in the private metadata. */
-    public ReleaseFile prepareMerged(String version,String batchNo,String environment,List<MultipartFile> files,Map<String,Object> extraInfo) throws IOException {
-        Build result=buildEditable(version,batchNo,environment,null,null,ConfigurationUploads.empty(),false,files,null,true,Collections.emptyList(),false,extraInfo);
+    public ReleaseFile prepareMerged(String version,String batchNo,String environment,List<MultipartFile> files,Map<String,Object> extraInfo,DeliveryLayout layout) throws IOException {
+        Build result=buildEditable(version,batchNo,environment,null,null,ConfigurationUploads.empty(),false,files,null,true,Collections.emptyList(),false,extraInfo,layout);
         return new ReleaseFile(result.file,version+".zip",result.report);
     }
 
@@ -104,15 +105,15 @@ public class ReleasePackService {
     }
 
     private Build buildEditable(String version,String batchNo,String environment,MultipartFile executionArchive,MultipartFile deployFlow,ConfigurationUploads configuration,boolean validationOnly,List<MultipartFile> supplements,Path base,boolean editable,List<SourceRemoval> removals,boolean requireExisting) throws IOException {
-        return buildEditable(version,batchNo,environment,executionArchive,deployFlow,configuration,validationOnly,supplements,base,editable,removals,requireExisting,null);
+        return buildEditable(version,batchNo,environment,executionArchive,deployFlow,configuration,validationOnly,supplements,base,editable,removals,requireExisting,null,null);
     }
-    private Build buildEditable(String version,String batchNo,String environment,MultipartFile executionArchive,MultipartFile deployFlow,ConfigurationUploads configuration,boolean validationOnly,List<MultipartFile> supplements,Path base,boolean editable,List<SourceRemoval> removals,boolean requireExisting,Map<String,Object> extraInfo) throws IOException {
+    private Build buildEditable(String version,String batchNo,String environment,MultipartFile executionArchive,MultipartFile deployFlow,ConfigurationUploads configuration,boolean validationOnly,List<MultipartFile> supplements,Path base,boolean editable,List<SourceRemoval> removals,boolean requireExisting,Map<String,Object> extraInfo,DeliveryLayout selectedLayout) throws IOException {
         validateRemovals(removals,supplements==null?0:supplements.size());
         if (!buildLock.tryLock()) throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,"已有组包或校验任务正在执行，请稍后重试");
         Path workspace = null; boolean keep = false;
         try {
             workspace = Files.createTempDirectory("auto-pack-release-");
-            Build result = buildInWorkspace(version,batchNo,environment,executionArchive,deployFlow,configuration,validationOnly,workspace,supplements,base,editable,removals,requireExisting,extraInfo);
+            Build result = buildInWorkspace(version,batchNo,environment,executionArchive,deployFlow,configuration,validationOnly,workspace,supplements,base,editable,removals,requireExisting,extraInfo,selectedLayout);
             if (result.file != null) {
                 Set<String> retained=new HashSet<>();retained.add("release.zip");retained.add(METADATA_FILE);
                 if(editable) {
@@ -130,26 +131,25 @@ public class ReleasePackService {
         }
     }
 
-    private Build buildInWorkspace(String version, String batchNo, String environment, MultipartFile executionArchive, MultipartFile deployFlow, ConfigurationUploads configuration,boolean validationOnly,Path workspace,List<MultipartFile> supplements,Path base,boolean editable,List<SourceRemoval> removals,boolean requireExisting,Map<String,Object> extraInfo) throws IOException {
+    private Build buildInWorkspace(String version, String batchNo, String environment, MultipartFile executionArchive, MultipartFile deployFlow, ConfigurationUploads configuration,boolean validationOnly,Path workspace,List<MultipartFile> supplements,Path base,boolean editable,List<SourceRemoval> removals,boolean requireExisting,Map<String,Object> extraInfo,DeliveryLayout selectedLayout) throws IOException {
         ReleaseInputSnapshot previous=base==null?null:ReleaseInputSnapshot.cloneFrom(objectMapper,base,workspace);
         if(previous!=null) {
             version=previous.getVersion();batchNo=previous.getBatch();environment=previous.getEnvironment();
             configuration=previous.configuration(workspace);deployFlow=previous.manual(workspace);
         }
         String sourceArchive=previous==null?null:previous.getSourceArchive();
-        VersionInfo info = ReleaseVersion.parse(version);
+        VersionInfo info = systemSettings.describe(ReleaseVersion.parse(version));
+        DeliveryLayout layout = previous != null && previous.getDeliveryLayout() != null ? previous.getDeliveryLayout()
+                : selectedLayout != null ? selectedLayout : systemSettings.delivery();
         validateBatch(batchNo);
-        TestEnvironment testEnvironment = TestEnvironment.fromCode(environment);
+        String testEnvironment = environment == null || environment.trim().isEmpty() ? "" : TestEnvironment.fromCode(environment).name();
         String batchFileName = batchFileName(batchNo);
         String sqlBatchFileName = SqlArchiveNames.batchSuffix(batchNo);
-        ConfigurationPackService.Result parameters=configurationPackService.generate(info,batchNo,configuration);
-        // A full prepare may omit the main ZIP when loose files (SQL / Shell / JAR / ZIP) arrive as supplements;
-        // they are merged in order onto an empty base. Without any upload the reader reports the missing ZIP.
-        boolean archive=executionArchive!=null&&!executionArchive.isEmpty();
-        boolean looseOnly=previous==null&&!archive&&supplements!=null&&!supplements.isEmpty();
+        ConfigurationPackService.Result parameters=configurationPackService.generate(info,batchNo,configuration,previous!=null);
+        boolean hasConfiguration = !parameters.getFiles().isEmpty();
         List<ExecutionArchiveReader.DiskFile> files = previous!=null?previous.files(workspace)
-                :looseOnly?new ArrayList<>():archiveReader.readToDisk(executionArchive,workspace);
-        if(previous==null)sourceArchive=looseOnly?null:executionArchive.getOriginalFilename();
+                :executionArchive==null?Collections.emptyList():archiveReader.readToDisk(executionArchive,workspace);
+        if(previous==null&&executionArchive!=null)sourceArchive=executionArchive.getOriginalFilename();
         Map<String,ExecutionArchiveReader.DiskFile> merged=new LinkedHashMap<>();
         for(ExecutionArchiveReader.DiskFile file:files)merged.put(file.getName().toLowerCase(Locale.ROOT),file);
         Set<String> original=new HashSet<>(merged.keySet()),touched=new LinkedHashSet<>();
@@ -193,6 +193,11 @@ public class ReleasePackService {
         ModuleType module = ModuleType.fromCode(info.getModuleCode());
         List<TsfModuleType> supported = Arrays.stream(TsfModuleType.values())
                 .filter(type -> type.getRootDirSuffix().equals(module.getEnglishName())).collect(Collectors.toList());
+        Map<String,List<TsfModuleType>> supportedArtifacts = new LinkedHashMap<>();
+        for (TsfModuleType type : supported) {
+            String name = layout.artifact(type).getFileName().toLowerCase(Locale.ROOT);
+            supportedArtifacts.computeIfAbsent(name, key -> new ArrayList<>()).add(type);
+        }
 
         for (ExecutionArchiveReader.DiskFile file : files) {
             String lower = file.getName().toLowerCase(Locale.ROOT);
@@ -202,12 +207,11 @@ public class ReleasePackService {
                 sqlFiles.add(PackRequest.SqlFile.builder().name(file.getName()).content(utf8(file)).build());
             } else if (lower.endsWith(".sh")) {
                 scripts.add(PackRequest.CustomScript.builder().name(file.getName()).content(utf8(file)).build());
-            } else if (supported.stream().anyMatch(type -> type.getArtifactName().equalsIgnoreCase(file.getName()))) {
+            } else if (supportedArtifacts.containsKey(lower)) {
                 if (file.getSize() == 0) {
                     throw new IllegalArgumentException("执行码制品不能为空：" + file.getPath());
                 }
-                String canonical=supported.stream().filter(type->type.getArtifactName().equalsIgnoreCase(file.getName())).findFirst().get().getArtifactName();
-                artifacts.put(canonical, file.getFile());
+                for (TsfModuleType type : supportedArtifacts.get(lower)) artifacts.put(type.getCode(), file.getFile());
             } else {
                 unknown.add(file.getPath());
             }
@@ -216,25 +220,35 @@ public class ReleasePackService {
             throw new IllegalArgumentException("以下文件无法匹配当前模块 " + info.getModuleCode() + "，请检查文件名和版本号："
                     + String.join("、", unknown.subList(0, Math.min(unknown.size(), 10))));
         }
-        if (sqlFiles.isEmpty() && scripts.isEmpty() && artifacts.isEmpty()) {
+        boolean hasExecutionCode = !sqlFiles.isEmpty() || !scripts.isEmpty() || !artifacts.isEmpty();
+        if (!hasExecutionCode && !files.isEmpty()) {
             throw new IllegalArgumentException("至少保留一份可交付的执行码文件（SQL、Shell 或已知组件制品）");
         }
-        List<String> components = supported.stream().filter(type -> artifacts.containsKey(type.getArtifactName()))
+        if (!hasExecutionCode && !hasConfiguration) {
+            throw new IllegalArgumentException("至少保留一类可交付内容：执行码或参数配置");
+        }
+        List<String> components = supported.stream().filter(type -> artifacts.containsKey(type.getCode()))
                 .map(TsfModuleType::getCode).collect(Collectors.toList());
         SqlBackupService.Result backup = sqlBackupService.generate(module,version,batchNo,sqlFiles,scripts);
         if (backup.getScript()!=null) scripts.add(PackRequest.CustomScript.builder()
                 .name("pre_install.sh").content(backup.getScript()).build());
         if (backup.getUninstallScript()!=null) scripts.add(PackRequest.CustomScript.builder()
                 .name("uninstall.sh").content(backup.getUninstallScript()).build());
-        PackRequest sqlRequest = PackRequest.builder().version(version).moduleType(info.getModuleCode())
-                .sqlFiles(sqlFiles).customScripts(scripts).build();
-        byte[] sqlArchive = packService.executeSqlArchive(sqlRequest);
+        String sqlDirectory = layout.directory("sql"), flowDirectory = layout.directory("flow"),
+                configurationDirectory = layout.directory("configuration"), documentDirectory = layout.directory("documents");
+        String sqlPath = hasExecutionCode ? sqlDirectory + "version_sql_" + sqlBatchFileName + ".zip" : null;
+        byte[] sqlArchive = null;
         Map<String,String> shellFiles = new LinkedHashMap<>();
-        shellFiles.put("install.sh",installScript(sqlArchive));
-        scripts.forEach(script -> shellFiles.put(script.getName(),script.getContent()));
+        if (hasExecutionCode) {
+            PackRequest sqlRequest = PackRequest.builder().version(version).moduleType(info.getModuleCode())
+                    .sqlFiles(sqlFiles).customScripts(scripts).build();
+            sqlArchive = packService.executeSqlArchive(sqlRequest);
+            shellFiles.put("install.sh",installScript(sqlArchive));
+            scripts.forEach(script -> shellFiles.put(script.getName(),script.getContent()));
+        }
         // The SQL archive is read once; generated install.sh first, then delivered scripts (names are unique ignoring case).
         List<String> deliveredShells = new ArrayList<>(shellFiles.values());
-        ReleaseContent content = new ReleaseContent(info,batchFileName,testEnvironment.name(),
+        ReleaseContent content = new ReleaseContent(info,batchFileName,testEnvironment,
                 sqlFiles.stream().map(PackRequest.SqlFile::getName).collect(Collectors.toList()),shellFiles,
                 components.stream().map(TsfModuleType::fromCode).collect(Collectors.toList()));
         ServerGroupWorkbookService.Plan groupPlan = serverGroupWorkbookService.plan(content);
@@ -242,17 +256,15 @@ public class ReleasePackService {
         for (SqlBackupReport.Issue issue:backup.getReport().getIssues()) flow.getReport().suggest(
                 issue.getCode(),issue.getFile(),issue.getLine(),issue.getMessage());
         if (validationOnly) return new Build(null,flow.getReport());
-        String groupWorkbookName = serverGroupWorkbookService.fileName(content);
-        byte[] groupWorkbook = serverGroupWorkbookService.generate(content,groupPlan);
+        String groupWorkbookPath = hasExecutionCode ? documentDirectory + serverGroupWorkbookService.fileName(content) : null;
         Set<String> customerParameters = ShellParameterUtils.extractExternalVariables(deliveredShells);
-        String workbookName = parameterWorkbookService.fileName(info, testEnvironment.name());
-        byte[] workbook = parameterWorkbookService.generate(info, testEnvironment.name(), customerParameters);
+        String parameterWorkbookPath = hasExecutionCode ? documentDirectory + parameterWorkbookService.fileName(info, testEnvironment) : null;
         Path tsfArchive = null;
-        String tsfFileName = null;
+        String tsfPath = null;
         if (!components.isEmpty()) {
-            tsfFileName = TsfArchiveNames.fileName(version);
+            tsfPath = layout.directory("tsf") + TsfArchiveNames.fileName(version);
             tsfArchive = workspace.resolve("tsf.zip");
-            tsfPackService.writeTsfFiles(version,content.getComponents(),artifacts,tsfArchive);
+            tsfPackService.writeTsfFiles(version,content.getComponents(),artifacts,layout,tsfArchive);
         }
         Map<String, Object> manifest = new LinkedHashMap<>();
         manifest.put("schemaVersion", 1);
@@ -260,7 +272,7 @@ public class ReleasePackService {
         manifest.put("batchNo", batchNo);
         manifest.put("batchFileName", batchFileName);
         manifest.put("sqlBatchFileName", sqlBatchFileName);
-        manifest.put("environment", testEnvironment.name());
+        manifest.put("environment", testEnvironment);
         manifest.put("createdAt", OffsetDateTime.now().toString());
         manifest.put("sourceArchive", sourceArchive);
         manifest.put("supplementChanges",changes);
@@ -268,17 +280,24 @@ public class ReleasePackService {
         manifest.put("sqlFiles", sqlFiles.stream().map(PackRequest.SqlFile::getName).collect(Collectors.toList()));
         manifest.put("shellScripts", scripts.stream().map(PackRequest.CustomScript::getName).collect(Collectors.toList()));
         manifest.put("tsfModules", components);
-        manifest.put("tsfArchive", tsfFileName==null?null:"exe/tsf/"+tsfFileName);
+        Map<String,String> artifactNames = new LinkedHashMap<>();
+        for (TsfModuleType type : content.getComponents()) artifactNames.put(type.getCode(),layout.artifact(type).getFileName());
+        manifest.put("tsfArtifactNames", artifactNames);
+        manifest.put("tsfArchive", tsfPath);
+        manifest.put("sqlArchive", sqlPath);
         manifest.put("replacedInstallScripts", regeneratedScripts);
         manifest.put("customerParameters", customerParameters);
         manifest.put("sqlBackup", backup.getReport());
-        manifest.put("parameterWorkbook", "reldoc/" + workbookName);
-        manifest.put("serverGroupWorkbook", "reldoc/" + groupWorkbookName);
-        manifest.put("deployFlowWorkbook", "exe/deployflow/" + flow.getFileName());
+        manifest.put("parameterWorkbook", parameterWorkbookPath);
+        manifest.put("serverGroupWorkbook", groupWorkbookPath);
+        manifest.put("deployFlowWorkbook", flowDirectory + flow.getFileName());
         manifest.put("deployFlowSource", flow.getReport().getSource());
         manifest.put("sourceDeployFlowWorkbook", deployFlow==null?null:deployFlow.getOriginalFilename());
         manifest.put("deployFlowValidation", flow.getReport());
-        if(!parameters.getFiles().isEmpty()) manifest.put("configuration",parameters.getMetadata());
+        if(hasConfiguration) {
+            Map<String,Object> configMetadata=new LinkedHashMap<>(parameters.getMetadata());
+            configMetadata.put("root",configurationDirectory);manifest.put("configuration",configMetadata);
+        }
         if(extraInfo!=null) manifest.putAll(extraInfo);
         // Workstation metadata is private sidecar data, never part of the delivery ZIP.
         objectMapper.writerWithDefaultPrettyPrinter().writeValue(workspace.resolve(METADATA_FILE).toFile(),manifest);
@@ -286,37 +305,40 @@ public class ReleasePackService {
         try (ZipArchiveOutputStream zip = new ZipArchiveOutputStream(output.toFile())) {
             zip.setLevel(1);
             zip.setEncoding(StandardCharsets.UTF_8.name());
-            directory(zip, "exe/");
-            directory(zip, "exe/script/");
-            add(zip, "exe/script/version_sql_" + sqlBatchFileName + ".zip", sqlArchive);
-            directory(zip, "exe/deployflow/");
-            add(zip, "exe/deployflow/" + flow.getFileName(), flow.getBytes());
-            if(!parameters.getFiles().isEmpty()) {
-                directory(zip,"exe/param/");directory(zip,ConfigurationPackService.ROOT);
-                Set<String> configDirectories=new LinkedHashSet<>();
+            Set<String> directories = new HashSet<>();
+            directory(zip, directories, "exe/");
+            if (hasExecutionCode) {
+                directory(zip, directories, sqlDirectory);
+                add(zip, sqlPath, sqlArchive);
+            }
+            directory(zip, directories, flowDirectory);
+            add(zip, flowDirectory + flow.getFileName(), flow.getBytes());
+            if(hasConfiguration) {
                 for(Map.Entry<String,byte[]> entry:parameters.getFiles().entrySet()) {
-                    String directory=entry.getKey().substring(0,entry.getKey().indexOf('/')+1);
-                    if(configDirectories.add(directory)) directory(zip,ConfigurationPackService.ROOT+directory);
-                    add(zip,ConfigurationPackService.ROOT+entry.getKey(),entry.getValue());
+                    String path=configurationDirectory+entry.getKey();
+                    directory(zip,directories,path.substring(0,path.lastIndexOf('/')+1));
+                    add(zip,path,entry.getValue());
                 }
             }
-            directory(zip, "exe/tsf/");
-            if (tsfArchive != null) { add(zip, "exe/tsf/" + tsfFileName, tsfArchive); }
-            directory(zip, "reldoc/");
-            add(zip, "reldoc/" + workbookName, workbook);
-            add(zip, "reldoc/" + groupWorkbookName, groupWorkbook);
+            if (tsfArchive != null) { directory(zip,directories,layout.directory("tsf"));add(zip, tsfPath, tsfArchive); }
+            directory(zip, directories, "reldoc/");
+            if (hasExecutionCode) {
+                directory(zip, directories, documentDirectory);
+                add(zip, parameterWorkbookPath, parameterWorkbookService.generate(info, testEnvironment, customerParameters));
+                add(zip, groupWorkbookPath, serverGroupWorkbookService.generate(content,groupPlan));
+            }
             zip.finish();
         }
         if(editable) {
-            ReleaseInputSnapshot.capture(version,batchNo,environment,sourceArchive,files,deployFlow,configuration,workspace).save(objectMapper,workspace);
+            ReleaseInputSnapshot.capture(version,batchNo,testEnvironment,sourceArchive,files,deployFlow,configuration,layout,workspace).save(objectMapper,workspace);
             Map<String,Object> view=new LinkedHashMap<>();List<Map<String,Object>> inventory=new ArrayList<>();
             for(ExecutionArchiveReader.DiskFile file:files) {
                 Map<String,Object> item=new LinkedHashMap<>();item.put("name",file.getName());item.put("size",file.getSize());item.put("replaced",file.getName().equalsIgnoreCase("install.sh"));inventory.add(item);
             }
             Map<String,byte[]> configurationArchives=new LinkedHashMap<>();
-            for(Map.Entry<String,byte[]> entry:parameters.getFiles().entrySet())configurationArchives.put(ConfigurationPackService.ROOT+entry.getKey(),entry.getValue());
-            view.put("deliveryTree",deliveryTreeService.read(output,"exe/script/version_sql_"+sqlBatchFileName+".zip",sqlArchive,
-                    tsfFileName==null?null:"exe/tsf/"+tsfFileName,tsfArchive,configurationArchives,files));
+            for(Map.Entry<String,byte[]> entry:parameters.getFiles().entrySet())configurationArchives.put(configurationDirectory+entry.getKey(),entry.getValue());
+            view.put("deliveryTree",deliveryTreeService.read(output,sqlPath,sqlArchive,
+                    tsfPath,tsfArchive,configurationArchives,files));
             view.put("inputs",inventory);view.put("changes",changes);objectMapper.writeValue(workspace.resolve("input-view.json").toFile(),view);
         }
         return new Build(output,flow.getReport());
@@ -384,11 +406,15 @@ public class ReleasePackService {
         return SqlArchiveNames.safeFileName(batchNo);
     }
 
-    private void directory(ZipArchiveOutputStream zip, String name) throws IOException {
-        ZipArchiveEntry entry = new ZipArchiveEntry(name);
-        entry.setUnixMode(0755);
-        zip.putArchiveEntry(entry);
-        zip.closeArchiveEntry();
+    private void directory(ZipArchiveOutputStream zip, Set<String> directories, String name) throws IOException {
+        for (int slash = name.indexOf('/'); slash >= 0; slash = name.indexOf('/', slash + 1)) {
+            String path = name.substring(0, slash + 1);
+            if (!directories.add(path)) continue;
+            ZipArchiveEntry entry = new ZipArchiveEntry(path);
+            entry.setUnixMode(0755);
+            zip.putArchiveEntry(entry);
+            zip.closeArchiveEntry();
+        }
     }
 
     private void add(ZipArchiveOutputStream zip,String name,Path file) throws IOException {

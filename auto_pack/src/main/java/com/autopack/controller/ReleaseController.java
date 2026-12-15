@@ -29,8 +29,8 @@ public class ReleaseController {
     @PostMapping(value = "/pack", consumes = MediaType.MULTIPART_FORM_DATA_VALUE, produces = "application/zip")
     public void pack(@RequestParam("version") String version,
                                        @RequestParam("batchNo") String batchNo,
-                                       @RequestParam("environment") String environment,
-                                       @RequestPart("executionArchive") MultipartFile executionArchive,
+                                       @RequestParam(value="environment",required=false) String environment,
+                                       @RequestPart(value="executionArchive",required=false) MultipartFile executionArchive,
                                        @RequestPart(value="deployFlow",required=false) MultipartFile deployFlow,
                                        @RequestParam(value="configurationVersion",required=false) String configurationVersion,
                                        MultipartHttpServletRequest request,HttpServletResponse response) throws IOException {
@@ -41,7 +41,7 @@ public class ReleaseController {
 
     @PostMapping(value="/prepare",consumes=MediaType.MULTIPART_FORM_DATA_VALUE,produces=MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<Map<String,Object>> prepare(@RequestParam("version") String version,@RequestParam("batchNo") String batchNo,
-            @RequestParam("environment") String environment,@RequestPart(value="executionArchive",required=false) MultipartFile executionArchive,
+            @RequestParam(value="environment",required=false) String environment,@RequestPart(value="executionArchive",required=false) MultipartFile executionArchive,
             @RequestPart(value="deployFlow",required=false) MultipartFile deployFlow,
             @RequestPart(value="supplements",required=false) List<MultipartFile> supplements,
             @RequestParam(value="sourceRemovals",required=false) String sourceRemovals,
@@ -90,8 +90,8 @@ public class ReleaseController {
 
     @PostMapping(value="/deployflow/validate",consumes=MediaType.MULTIPART_FORM_DATA_VALUE,produces=MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<FlowValidationResult> validateFlow(@RequestParam("version") String version,
-            @RequestParam("batchNo") String batchNo,@RequestParam("environment") String environment,
-            @RequestPart("executionArchive") MultipartFile executionArchive,
+            @RequestParam("batchNo") String batchNo,@RequestParam(value="environment",required=false) String environment,
+            @RequestPart(value="executionArchive",required=false) MultipartFile executionArchive,
             @RequestPart(value="deployFlow",required=false) MultipartFile deployFlow,
             @RequestParam(value="configurationVersion",required=false) String configurationVersion,MultipartHttpServletRequest request) throws IOException {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())

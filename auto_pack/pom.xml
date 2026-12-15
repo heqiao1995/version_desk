@@ -90,16 +90,30 @@
                 <filtering>true</filtering>
                 <includes>
                     <include>index.html</include>
+                    <include>user-guide.html</include>
+                    <include>user-guide.js</include>
                     <include>styles.css</include>
                     <include>app.js</include>
                     <include>app-core.js</include>
                     <include>configuration-ui.js</include>
                     <include>configuration-core.js</include>
                     <include>workspace-view.js</include>
+                    <include>product-directory.js</include>
+                    <include>settings-tables.js</include>
                     <include>workstation-ui.js</include>
+                    <include>version-compare.js</include>
                     <include>pickers.js</include>
                     <include>bulk.js</include>
+                    <include>gateway-ui.js</include>
+                    <include>table-columns.js</include>
                     <include>vendor/**</include>
+                </includes>
+            </resource>
+            <resource>
+                <directory>${project.basedir}</directory>
+                <targetPath>static</targetPath>
+                <includes>
+                    <include>USER_GUIDE.md</include>
                 </includes>
             </resource>
         </resources>

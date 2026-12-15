@@ -34,7 +34,7 @@ try{
     const directory=path.join(root,module),start=posts.length;
     await page.goto(origin,{waitUntil:'networkidle'});
     await page.locator('#version').fill(`T-BPS_V${code}_B30.1`);await page.locator('#version').blur();
-    await page.locator('#batchNo').fill('27年1月独立批次');await page.locator('input[name=environment][value=T3]').check();
+    await page.locator('#batchNo').fill('27年1月独立批次');await page.locator('#pack-environment').selectOption('T3');
     await page.locator('#code-file').setInputFiles(path.join(directory,'base.zip'));
     await page.waitForFunction(()=>!document.getElementById('check-flow').disabled);
     const base=await check('/api/release/prepare');assert.equal(base.inputs.length,2);

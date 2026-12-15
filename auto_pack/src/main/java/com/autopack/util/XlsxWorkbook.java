@@ -171,6 +171,39 @@ public final class XlsxWorkbook {
         }
         Set<String> value=Collections.unmodifiableSet(result);struckBySheet.put(part,value);return value;
     }
+    /** References (such as B7) of numeric cells formatted as dates or times, so their serial numbers can be shown as dates. */
+    public Set<String> dateCells(String name) {
+        Set<Integer> styles=dateStyles();Set<String> result=new HashSet<>();if(styles.isEmpty())return result;
+        for(SheetRow row:sheetRows(name))for(SheetCell position:row.cells) {
+            Element cell=position.element;String type=cell.getAttribute("t"),style=cell.getAttribute("s");
+            if(style.isEmpty()||!(type.isEmpty()||"n".equals(type)))continue;
+            if(styles.contains(Integer.parseInt(style)))result.add(column(position.column)+row.number);
+        }
+        return result;
+    }
+    private Set<Integer> dateStyles;
+    private Set<Integer> dateStyles() {
+        if(dateStyles!=null)return dateStyles;
+        Set<Integer> styles=new HashSet<>();
+        if(parts.containsKey("xl/styles.xml")) {
+            Document doc=xml(parts.get("xl/styles.xml"));Map<Integer,String> custom=new HashMap<>();
+            NodeList formats=doc.getElementsByTagNameNS(NS,"numFmt");
+            for(int i=0;i<formats.getLength();i++){Element format=(Element)formats.item(i);try{custom.put(Integer.parseInt(format.getAttribute("numFmtId")),format.getAttribute("formatCode"));}catch(NumberFormatException ignored){}}
+            NodeList xfContainers=doc.getElementsByTagNameNS(NS,"cellXfs");
+            if(xfContainers.getLength()>0){NodeList nodes=((Element)xfContainers.item(0)).getElementsByTagNameNS(NS,"xf");
+                for(int i=0;i<nodes.getLength();i++){String id=((Element)nodes.item(i)).getAttribute("numFmtId");if(id.isEmpty())continue;int format;try{format=Integer.parseInt(id);}catch(NumberFormatException ex){continue;}
+                    if(dateFormat(format,custom.get(format)))styles.add(i);}}
+        }
+        dateStyles=styles;return styles;
+    }
+    /** Built-in date formats 14-22 and 45-47 (and the CJK ones 27-36, 50-58), or a custom code with date or time parts outside quotes and brackets. */
+    static boolean dateFormat(int id,String code) {
+        if(id>=14&&id<=22||id>=45&&id<=47||id>=27&&id<=36||id>=50&&id<=58)return true;
+        if(code==null)return false;
+        String plain=code.replaceAll("\"[^\"]*\"","").replaceAll("\\[[^\\]]*\\]","").replaceAll("\\\\.","").toLowerCase(Locale.ROOT);
+        if(plain.contains("@")||plain.contains("general"))return false;
+        return plain.matches(".*[ymdhs].*")&&!plain.matches(".*[0#?].*");
+    }
     /** Cell style indexes whose font is struck through; styles.xml is parsed at most once per workbook. */
     private Set<Integer> struckStyles() {
         if(struckStyles!=null)return struckStyles;

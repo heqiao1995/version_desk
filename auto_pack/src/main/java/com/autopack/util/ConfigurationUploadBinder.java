@@ -15,6 +15,6 @@ public final class ConfigurationUploadBinder {
             if(name.equals("parameterCustomization")) customer=entry.getValue().get(0);
             else files.put(name,entry.getValue().get(0));
         }
-        return new ConfigurationUploads(version,files,customer);
+        return new ConfigurationUploads(version,files,customer,"true".equals(request.getParameter("validateConfigurationNames")));
     }
 }

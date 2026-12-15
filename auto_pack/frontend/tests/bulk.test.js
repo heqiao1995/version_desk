@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { createWorkstationUi } from '../workstation-ui.js';
-import { planImport, normalizeDate, splitTaskNos } from '../bulk.js';
+import { attachBulkTools, planImport, normalizeDate, splitTaskNos } from '../bulk.js';
 
 if (!Element.prototype.replaceChildren) Element.prototype.replaceChildren = function (...children) { this.textContent = '';this.append(...children); };
 AbortSignal.timeout ||= () => undefined;
@@ -35,6 +35,66 @@ test('import plans match by key, normalize dates and task lists, and report unma
   expect(() => planImport({ headers: ['编号'], rows: [] }, options)).toThrow('任务编号');
 });
 
+test('derived imports combine only changed fields of shared IDs and identify conflicting input rows', () => {
+  const table = { headers: ['权限ID', '系统', '权限分组ID', '权限名称'], rows: [
+    { row: 2, values: ['0017', 'A', '08', '上传'] },
+    { row: 3, values: ['0017', 'B', '007', '上传'] },
+    { row: 4, values: ['0017', 'C', '08', '授权上传'] },
+    { row: 5, values: ['0017', 'D', '007', '授权上传'] },
+    { row: 6, values: ['17', 'A', '008', '其他'] },
+  ] };
+  const options = { keyHeader: '权限ID', fields: [{ key: 'group', label: '权限分组ID' }, { key: 'name', label: '权限名称' }],
+    find: (key, cell) => key === '0017' ? [{ id: cell('系统'), funcid: key, group: '08', name: '上传' }] : [],
+    read: (target, field) => target[field.key], recordKey: target => target.funcid };
+  const result = planImport(table, options);
+  expect(result.matched).toBe(1);
+  expect(result.changes[0].diffs.map(({ field, after }) => [field.key, after])).toEqual([['group', '007'], ['name', '授权上传']]);
+  expect(result.conflicts).toEqual([]);
+  expect(result.unmatched).toEqual([{ row: 6, key: '17' }]);
+  table.rows.push({ row: 7, values: ['0017', 'A', '009', '上传'] });
+  expect(planImport(table, options).conflicts).toEqual([{ row: 7, previousRow: 3, key: '0017', field: '权限分组ID' }]);
+});
+
+test('forward imports skip ambiguous legacy rows and never fan an edit out to several sources', () => {
+  const table = { headers: ['apsysid', '备注'], rows: [{ row: 2, values: ['01SHARED', '新备注'] }] };
+  const options = { keyHeader: 'apsysid', fields: [{key:'备注', label:'备注'}], read: () => '', recordKey: t => t.id,
+    find: () => [{ id: '系统 A 行 3' }, { id: '系统 A 行 4' }] };
+  const result = planImport(table, options);
+  expect(result.ambiguous).toEqual([{ row: 2, key: '01SHARED' }]);
+  expect(result.changes).toHaveLength(0);
+  expect(() => planImport({ ...table, headers: ['apsysid', '备注', '备注'] }, options)).toThrow('重复');
+});
+
+test('import rejects shared-field conflicts and stale previews and clears results on file replacement', async () => {
+  const host = document.createElement('div');document.body.append(host);
+  let rows = [{row:2, values:['01','A']}, {row:3, values:['01','B']}], revision = 1;
+  global.fetch = jest.fn(async () => json({ headers: ['权限ID', '名称'], rows }));
+  const apply = jest.fn(), error = jest.fn();
+  const config = { label: '测试', keyHeader: '权限ID', fields: () => [{key:'name', label:'名称'}], filtered: () => [], selected: () => [],
+    read: () => '初始', find: key => [{id:key}], importOptions: () => ({recordKey:t=>t.id}), revision: () => revision,
+    clearSelection() {}, apply, run: async action => { try { await action(); } catch (err) { error(err.message); } } };
+  const panel = attachBulkTools(host, config).panels.import;
+  host.querySelector('[aria-label="导入更新测试"]').click();
+  const file = panel.querySelector('input[type=file]');
+  const replace = name => { Object.defineProperty(file,'files',{configurable:true,value:[new File(['x'],name)]});file.dispatchEvent(new Event('change')); };
+  const preview = () => panel.querySelector('[aria-label="预览导入的测试变更"]').click();
+  const confirm = () => panel.querySelector('[aria-label="确认导入更新测试"]');
+  replace('conflict.xlsx');preview();await tick();
+  expect(confirm().disabled).toBe(true);
+  expect(panel.textContent).toContain('第 2、3 行');
+  rows = rows.slice(1);
+  replace('valid.xlsx');
+  panel.querySelector('input[type=checkbox]').click();await tick();
+  expect(confirm()).toBeNull();
+  preview();await tick();
+  expect(confirm().disabled).toBe(false);
+  revision++;confirm().click();await tick();
+  expect(error).toHaveBeenCalledWith(expect.stringContaining('重新预览'));
+  expect(apply).not.toHaveBeenCalled();
+  preview();await tick();confirm().click();await tick();
+  expect(apply).toHaveBeenCalledWith([{target:{id:'01'},values:{name:'B'}}]);
+});
+
 test('production tasks: check rows, edit fields of the checked rows at once, and export the filtered list', async () => {
   let data = ledger([{ id: 't1', batchNo: '2611', taskNo: 'M-1', name: '一' }, { id: 't2', batchNo: '2611', taskNo: 'M-2', name: '二' }, { id: 't3', batchNo: '2612', taskNo: 'M-3', name: '三' }]);
   global.fetch = jest.fn(async (url, options = {}) => {
@@ -50,7 +110,10 @@ test('production tasks: check rows, edit fields of the checked rows at once, and
   document.querySelector('[aria-label="批量修改生产任务"]').click();
   const panel = document.querySelector('#task-bulk form.ws-bulk-panel');expect(panel.hidden).toBe(false);
   expect(panel.querySelector('.ws-bulk-apply').textContent).toBe('应用到 2 条');
+  const spInput = fieldBox(panel, 'SP包时间').querySelector('input[type=date]');
+  expect(spInput.classList.contains('date-empty')).toBe(true);
   for (const [label, value] of [['批次', '2701'], ['SP包时间', '2027-01-08']]) { const box = fieldBox(panel, label);box.querySelector('input[type=checkbox]').click();setValue(box.querySelector('input:not([type=checkbox])'), value); }
+  expect(spInput.classList.contains('date-empty')).toBe(false);
   panel.dispatchEvent(new Event('submit', { cancelable: true }));await tick();
   expect(body(calls('/api/workstation/tasks/batch')[0])).toEqual({ updates: [{ id: 't1', fields: { batchNo: '2701', spDate: '2027-01-08' } }, { id: 't2', fields: { batchNo: '2701', spDate: '2027-01-08' } }] });
   expect(document.getElementById('workstation-notice').textContent).toContain('已修改 2 个任务，尚未写回文档');
@@ -120,9 +183,29 @@ test('interfaces: only the detail view edits fields, rows of one source system a
   // Export includes apsysid for re-import.
   document.querySelector('[aria-label="导出接口筛选结果"]').click();await tick();
   const exported = body(calls('/api/workstation/export')[0]);expect(exported.headers.slice(0, 4)).toEqual(['apsysid', '系统', '系统标识', '文件类型']);expect(exported.rows).toHaveLength(3);
-  // Other views export but do not edit.
+  // The forwarding view has its own import and bulk operations.
   document.getElementById('interface-view-forward').click();
-  expect(document.querySelector('[aria-label="批量修改接口"]').disabled).toBe(true);expect(document.querySelector('[aria-label="导入更新接口"]').disabled).toBe(true);
+  expect(document.querySelector('[aria-label="批量修改接口"]').disabled).toBe(false);expect(document.querySelector('[aria-label="导入更新接口"]').disabled).toBe(false);
+});
+
+test('adding a text interface can use the exact historical variant without copying its file type or editing it', async () => {
+  const variant = { 系统标识: 'HK', 文件名称: '参考文件', 文本正则: '^HK', 营业时间: '09:00', _sheet: 'BOCS-H', _row: '16', _deleted: 'true' };
+  const summary = { module: 'OFILE', revision: 3, active: 0, deleted: 1, baseline: {}, imports: [], forward: [], permissions: [], entries: [
+    { apsysid: 'HKOLD', systemCode: 'HK', systemName: 'BOCS-H', systemGroup: 'BOCS-H', fileType: 'OLD', deleted: true, fields: variant,
+      variants: [{ ...variant, 文件名称: '其他记录', 文本正则: '^OTHER', _row: '10' }, variant] },
+  ] };
+  global.fetch = jest.fn(async url => json(String(url).includes('/interfaces/OFILE') ? summary : []));
+  ui = createWorkstationUi();document.getElementById('interface-module').value = 'OFILE';await open('#/interfaces');
+  document.querySelector('#interface-bulk button[aria-label="新增接口"]').click();
+  const form = document.querySelector('#interface-bulk form[aria-label="新增接口"]'), field = name => form.querySelector(`[aria-label="新增的${name}"]`);
+  const search = form.querySelector('input[role=combobox]');search.focus();setValue(search, '参考文件');
+  const results = form.querySelectorAll('[role=option]');expect(results).toHaveLength(1);expect(results[0].textContent).toContain('第 16 行 · 已删除');results[0].click();
+  [...form.querySelectorAll('button')].find(button => button.textContent === '带入字段').click();
+  expect(field('系统').value).toBe('BOCS-H');expect(field('系统标识').value).toBe('HK');expect(field('文本正则').value).toBe('^HK');
+  expect(field('文件类型').value).toBe('');expect(field('营业时间')).toBeNull();expect(calls('/api/workstation/interfaces/OFILE/edits')).toHaveLength(0);
+  field('文件类型').value = 'NEW';field('文件名称').value = '新文件';form.dispatchEvent(new Event('submit', { cancelable: true }));await tick();
+  expect(body(calls('/api/workstation/interfaces/OFILE/edits')[0])).toEqual({ revision: 3, edits: [{ create: true, fields: { 系统: 'BOCS-H', 系统标识: 'HK', 文件类型: 'NEW', 文件名称: '新文件', 文本正则: '^HK' } }] });
+  expect(variant.文件名称).toBe('参考文件');
 });
 
 test('the version list is paged like the task and interface lists, below the table', async () => {
@@ -137,4 +220,33 @@ test('the version list is paged like the task and interface lists, below the tab
   expect(document.querySelector('#version-bulk .ws-bulk-info').textContent).toBe('已勾选 5 条');
   const batch = document.getElementById('version-batch-filter');batch.value = '2612';batch.dispatchEvent(new Event('input'));
   expect(rows()).toHaveLength(3);expect(document.getElementById('version-count').textContent).toBe('当前 1-3 条 · 共 3 条 · 第 1 / 1 页');
+});
+
+test('versions: checked rows download together and unpublished records delete together from the tools bar', async () => {
+  const versions = [
+    { id: 'v1', version: 'T-BPS_V02.0D_B30', module: 'DFILE', batchNo: '2611', environment: 'T1', taskNos: [], published: true, publishedAt: '2026-12-03T00:00:00Z', status: 'published', revision: 4, fileName: 'B30.zip', createdAt: '2026-12-01T00:00:00Z' },
+    { id: 'v2', version: 'T-BPS_V02.0D_B31', module: 'DFILE', batchNo: '2611', environment: 'T1', taskNos: [], published: false, status: 'unpublished', revision: 4, fileName: 'B31.zip', createdAt: '2026-12-02T00:00:00Z' },
+    { id: 'v3', version: 'T-BPS_V02.0D_B32', module: 'DFILE', batchNo: '2611', environment: 'T1', taskNos: [], published: false, status: 'unpublished', revision: 4, fileName: 'B32.zip', createdAt: '2026-12-03T00:00:00Z' }];
+  global.fetch = jest.fn(async url => {
+    const text = String(url);
+    if (text.endsWith('/versions/download')) return { ...json({}), headers: { get: () => "attachment; filename*=UTF-8''%E7%89%88%E6%9C%AC%E5%8C%85.zip" } };
+    if (text.endsWith('/versions/delete')) return { ok: true, status: 204, json: async () => ({}) };
+    return json(text.endsWith('/api/workstation/versions') ? versions : []);
+  });ui = createWorkstationUi();await open('#/versions');
+  const rowActions = [...document.querySelectorAll('#version-records .ws-row-actions')].map(box => box.textContent);
+  expect(rowActions.every(text => !text.includes('下载') && !text.includes('删除记录'))).toBe(true);
+  const download = document.querySelector('[aria-label="下载勾选的版本包"]'), remove = document.querySelector('[aria-label="删除勾选的版本记录"]');
+  expect(download.hidden).toBe(true);expect(remove.hidden).toBe(true);
+  const boxes = () => [...document.querySelectorAll('#version-records tr td:first-child input[type=checkbox]')];
+  boxes()[1].click();boxes()[2].click();
+  expect(download.hidden).toBe(false);expect(download.textContent).toBe('下载 2 个');expect(remove.textContent).toBe('删除记录 2 条');
+  download.click();await tick();
+  expect(body(calls('/api/workstation/versions/download')[0])).toEqual({ ids: ['v2', 'v3'] });
+  // A published version blocks the delete before anything is sent.
+  boxes()[0].click();remove.click();await tick();
+  expect(document.getElementById('workstation-notice').textContent).toContain('有发布历史的版本需要保留追溯');expect(calls('/api/workstation/versions/delete')).toHaveLength(0);
+  boxes()[0].click();
+  const confirm = jest.spyOn(window, 'confirm').mockReturnValue(true);remove.click();await tick();
+  expect(confirm.mock.calls[0][0]).toContain('删除 2 条未发布记录');
+  expect(body(calls('/api/workstation/versions/delete')[0])).toEqual({ revision: 4, ids: ['v2', 'v3'] });
 });

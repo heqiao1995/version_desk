@@ -39,7 +39,9 @@ try {
   const first = page.locator('#task-records tr').first(), firstNo = (await first.locator('td').nth(1).textContent()).trim();
   await first.getByRole('button', { name: /^编辑任务/ }).click();await page.locator('#task-edit-name').fill('浏览器改名');await page.locator('#task-edit-save').click();await notice('任务已修改');
   const last = page.locator('#task-records tr').nth(total - 1), lastNo = (await last.locator('td').nth(1).textContent()).trim();
-  await last.getByRole('button', { name: /^删除任务/ }).click();await notice('任务已删除');
+  assert.equal(await last.getByRole('button', { name: /^删除任务/ }).count(), 0);
+  await last.getByRole('checkbox').check();
+  await page.locator('#task-bulk').getByRole('button', { name: '删除勾选的任务' }).click();await notice('已删除 1 条任务');
   assert.match(await page.locator('#task-pending-title').textContent(), /有 3 处修改尚未写回.*新增 1、修改 1、删除 1/);
   assert.match(await page.locator(`#task-records tr:has-text("M-202612-90001")`).textContent(), /新增/);
   await page.screenshot({ path: 'target/design-review/task-maintenance.png', fullPage: true });
@@ -66,6 +68,7 @@ try {
     if (pick === 'M-202612-90001') await page.screenshot({ path: 'target/design-review/pack-task-picker.png', fullPage: false });
     await search.fill(pick);await page.locator('#pack-tasks .tp-option').first().click();await search.blur();
     assert.match(await page.locator('#pack-tasks .tp-tags').textContent(), new RegExp(pick));
+    await page.locator('#pack-environment').selectOption('T1');
     await page.locator('#code-file').setInputFiles(files);
     await page.waitForFunction(() => document.getElementById('preview-kind').textContent === '真实目录', null, { timeout: 120000 });
     await page.locator('#pack-button').click();await page.waitForFunction(() => document.getElementById('register-result').textContent.includes('已登记'));
@@ -84,13 +87,15 @@ try {
   await row.getByRole('button', { name: '保存 T-BPS_V02.0D_B71.1 的生产任务' }).click();await notice('已更新关联的生产任务');
   assert.match(await row.textContent(), /M-202612-90001 浏览器新增任务/);
 
-  // 5. Merge page: batch tasks come from the ledger, and the SP version keeps all linked tasks.
+  // 5. Merge page: check the versions first, they bring their linked tasks, and the SP version keeps them all.
   await page.goto(origin + '/#/merge', { waitUntil: 'networkidle' });await page.waitForTimeout(800);
-  await page.locator('.ws-batch-item[data-batch-key="DFILE|2609"]').click();
+  await page.locator('.ws-batch-item[data-batch-key="2609"]').click();
+  assert.match(await page.locator('#merge-tasks').textContent(), /先在上方勾选要合并的功能测试版本/);
+  await page.getByRole('button', { name: '勾选 DFILE 未合并的版本' }).click();
   await page.screenshot({ path: 'target/design-review/merge-layout.png', fullPage: true });
-  assert.equal(await page.locator('#batch-tasks .ws-batch-task').count(), 6, 'collapsed to 6 rows');
-  await page.locator('#batch-tasks .ws-batch-task-more').click();
-  assert.match(await page.locator('#batch-tasks').textContent(), /M-202612-90001浏览器新增任务/);
+  assert.match(await page.locator('#merge-tasks').textContent(), /M-202612-90001浏览器新增任务/);
+  assert.equal(await page.locator('#merge-tasks .ws-batch-task').count(), 2, 'tasks of the checked versions');
+  assert.match(await page.locator('#merge-rest').textContent(), /本批次另有 \d+ 个任务不在所选版本中/);
   await page.locator('[aria-label="修改 T-BPS_V02.0D_B71 的关联任务"]').click();await page.locator('.ws-chain-picker:not([hidden]) .tp-search input').waitFor();
   await page.screenshot({ path: 'target/design-review/merge-chain-picker.png', fullPage: true });
   await page.keyboard.press('Escape');await page.locator('.ws-chain-picker:not([hidden]) .tp-search input').blur();

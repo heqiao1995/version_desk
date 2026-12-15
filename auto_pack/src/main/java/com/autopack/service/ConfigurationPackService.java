@@ -24,6 +24,10 @@ public class ConfigurationPackService {
     private final ConfigurationCatalogService catalog;
 
     public Result generate(VersionInfo version,String batch,ConfigurationUploads uploads) throws IOException {
+        return generate(version,batch,uploads,false);
+    }
+
+    Result generate(VersionInfo version,String batch,ConfigurationUploads uploads,boolean fromSnapshot) throws IOException {
         if(uploads==null) uploads=ConfigurationUploads.empty();
         Map<String,MultipartFile> files=uploads.getFiles();
         boolean hasCustomer=uploads.getCustomization()!=null;
@@ -38,7 +42,7 @@ public class ConfigurationPackService {
         JsonNode definition=catalog.forModule(module);
         Map<String,JsonNode> slots=new LinkedHashMap<>();
         for(String level:Arrays.asList("file","application")) for(JsonNode entry:definition.get(level.equals("file")?"fileFiles":"applicationFiles"))
-            slots.put(slot(level,entry),entry);
+            slots.put(SystemSettings.slot(level,entry),entry);
         long total=0;
         for(Map.Entry<String,MultipartFile> upload:files.entrySet()) {
             JsonNode spec=slots.get(upload.getKey());
@@ -49,6 +53,13 @@ public class ConfigurationPackService {
             String name=file.getOriginalFilename()==null?"":file.getOriginalFilename().toLowerCase(Locale.ROOT);
             boolean xml=upload.getKey().startsWith("fileConfig_");
             if(xml?!name.endsWith(".xml"):!(name.endsWith(".yml")||name.endsWith(".yaml"))) throw new IllegalArgumentException(xml?"文件级配置只能上传 XML":"应用级配置只能上传 YML/YAML");
+            if(xml&&!fromSnapshot) {
+                String expected=spec.get("uploadName").asText();
+                if(!name.endsWith("+log4j2.xml") || !expected.equalsIgnoreCase(name))
+                    throw new IllegalArgumentException("文件级配置文件名不符合当前系统配置："+name+"。该组件和节点需上传 "+expected);
+            } else if(!xml&&uploads.isValidateNames()&&!acceptsName(spec,name)) {
+                throw new IllegalArgumentException("配置文件名不符合当前系统配置："+name+"。请刷新后查看可识别文件名");
+            }
             String sibling=upload.getKey().substring(0,upload.getKey().lastIndexOf('_')+1)+(spec.get("node").asText().equals("fj")?"fk":"fj");
             if(!files.containsKey(sibling)) throw new IllegalArgumentException("配置组件 "+spec.get("componentCode").asText()+" 必须同时上传 FJ 和 FK 两节点文件");
             if(xml) validateXml(file.getBytes());
@@ -61,6 +72,8 @@ public class ConfigurationPackService {
             checkSize(uploads.getCustomization(),"参数客户化信息");total+=uploads.getCustomization().getSize();
             String name=uploads.getCustomization().getOriginalFilename();
             if(name==null||!name.toLowerCase(Locale.ROOT).endsWith(".xlsx")) throw new IllegalArgumentException("参数客户化信息须为 XLSX 文件");
+            String requiredName=definition.path("customizationName").asText("");
+            if(uploads.isValidateNames()&&!requiredName.isEmpty()&&!requiredName.equalsIgnoreCase(name)) throw new IllegalArgumentException("参数客户化信息文件名须为 "+requiredName);
             customer=uploads.getCustomization().getBytes();
             XlsxWorkbook workbook=new XlsxWorkbook(customer);
             if(workbook.sheetNames().isEmpty()) throw new IllegalArgumentException("参数客户化信息缺少工作表");
@@ -84,13 +97,15 @@ public class ConfigurationPackService {
             for(Map.Entry<String,JsonNode> specEntry:slots.entrySet()) {
                 JsonNode spec=specEntry.getValue();String key=specEntry.getKey();
                 if(!spec.get("node").asText().equals(node)||!files.containsKey(key)) continue;
-                String config=spec.get("configName").asText(),app=spec.get("applicationName").asText(),group=spec.get("deployGroup").asText();
+                String app=spec.get("applicationName").asText(),group=spec.get("deployGroup").asText();
                 deploymentGroups.add(group);selected.add(key);
                 if(key.startsWith("fileConfig_")) {
+                    String config=spec.get("publicationConfigName").asText();
                     fileZip.put(spec.get("archivePath").asText(),files.get(key).getBytes());
                     fileInfo.add(Arrays.asList(config,configurationVersion,spec.get("targetFileName").asText(),spec.get("targetDirectory").asText(),app,"T-BPS",batch,softwareVersion,node,"生产环境"));
                     fileRelease.add(Arrays.asList(config,configurationVersion,app,"T-BPS",node,"生产环境",group));
                 } else {
+                    String config=spec.get("configName").asText();
                     applicationZip.put(spec.get("archivePath").asText(),files.get(key).getBytes());
                     applicationInfo.add(Arrays.asList(config,configurationVersion,spec.get("archivePath").asText(),app,"T-BPS",batch,softwareVersion,node,"生产环境"));
                     applicationRelease.add(Arrays.asList(config,configurationVersion,app,group,"应用级","T-BPS",node,"生产环境"));
@@ -115,7 +130,12 @@ public class ConfigurationPackService {
         return new Result(output,deploymentGroups,metadata);
     }
 
-    public static String slot(String level,JsonNode entry) { return level+"Config_"+entry.get("componentCode").asText()+"_"+entry.get("node").asText(); }
+    private boolean acceptsName(JsonNode spec,String name) {
+        String normalized=SystemSettings.normalizeFileName(name);
+        if(normalized.equals(SystemSettings.normalizeFileName(spec.path("uploadName").asText()))) return true;
+        for(JsonNode alias:spec.path("uploadAliases")) if(normalized.equals(SystemSettings.normalizeFileName(alias.asText()))) return true;
+        return false;
+    }
     private byte[] workbook(String module,String type,String node,List<List<String>> values,String title) throws IOException {
         XlsxWorkbook workbook=new XlsxWorkbook(catalog.template(module,type,node));
         String sheet=workbook.sheetNames().get(0);workbook.replaceRows(sheet,values);workbook.fitTextColumns(sheet,values.get(0).size());

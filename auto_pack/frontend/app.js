@@ -7,11 +7,15 @@ import { createWorkstationUi } from './workstation-ui.js?v=@frontend.asset.versi
 const form = $('pack-form');
 const versionInput = $('version');
 const batchInput = $('batchNo');
+const environmentSelect = $('pack-environment');
 const uploadInput = $('code-file');
 const fields = $('form-fields');
 const packButton = $('pack-button');
 const workspaceView = createWorkspaceView({ onSelectFile: selectSourceFile });
-const workstation = createWorkstationUi();
+const workstation = createWorkstationUi({ onSystemSettingsSaved: () => {
+  clearResult();
+  if (versionInput.value.trim()) parseVersion();
+} });
 const state = { version: null, file: null, busy: false, error: '', activity: '' };
 state.versionLoading = false;
 state.flowFile = null;
@@ -59,8 +63,6 @@ function clearResult(invalidate = true) {
   $('flow-report').replaceChildren();
 }
 
-function showVersion(info) { workspaceView.showVersion(info); }
-
 // The server dropped the cached result (410). Forget it so the page stops offering edits on it;
 // the next preview re-uploads everything and replays recorded removals.
 function expirePrepared() {
@@ -75,7 +77,6 @@ async function parseVersion() {
   const version = versionInput.value.trim();
   state.versionLoading = Boolean(version);
   state.version = null;
-  showVersion(null);
   text('version-error', '');
   versionInput.removeAttribute('aria-invalid');
   updateSummary();
@@ -84,7 +85,6 @@ async function parseVersion() {
   parseController = new AbortController();
   const controller = parseController;
   const timeout = setTimeout(() => controller.abort(), 10000);
-  workspaceView.setBadge('识别中…');
   let catalogStage = false;
   try {
     const response = await fetch(`/api/version/parse?version=${encodeURIComponent(version)}`, { signal: controller.signal });
@@ -96,14 +96,12 @@ async function parseVersion() {
     const info = await response.json();
     if (!parseGate.isCurrent(revision)) return;
     state.version = info;
-    showVersion(info);
     catalogStage = true;
     await configuration.load(info, controller.signal);
     attempt.outcome = 'ok';
   } catch (error) {
     if (attempt.outcome === 'loading') attempt.outcome = 'error';
     if (!parseGate.isCurrent(revision)) return;
-    workspaceView.setBadge(catalogStage ? '配置目录加载失败' : '识别失败');
     text('version-error', versionErrorMessage(error, catalogStage));
     versionInput.setAttribute('aria-invalid', 'true');
   } finally {
@@ -113,41 +111,35 @@ async function parseVersion() {
 }
 
 function updateSummary() {
-  const environment = form.querySelector('input[name=environment]:checked')?.value || '';
+  const environment = environmentSelect.value;
   const validVersion = state.version?.version === versionInput.value.trim() ? state.version : null;
-  const preview = buildPackagePreview(validVersion?.version, batchInput.value, hasCode(), validVersion?.moduleEnglishName, environment);
-  text('flow-filename', `exe/deployflow/${preview.flow}`);
+  const hasExecutionCode = hasCode(), hasConfiguration = configuration.enabled();
+  const preview = buildPackagePreview(validVersion?.version, batchInput.value, hasExecutionCode, validVersion?.moduleEnglishName, environment, configuration.directories());
   text('archive-name', validVersion ? preview.archive : '版本号.zip');
   text('summary-batch', batchInput.value.trim() || '待填写');
-  text('summary-environment', environment || '待选择');
+  text('summary-environment', environment || '未指定');
   const activeUploads = state.prepared ? state.supplements.slice(state.appliedCount) : initialUploads();
   const supplementError = validateSupplements(state.supplements) || validateRequestUploads(activeUploads);
   text('supplement-error', supplementError);
   $('cancel-upload').hidden = !activeUpload;
   text('summary-files', `${activeUploads.length} 个 · ${formatBytes(activeUploads.reduce((total, file) => total + file.size, 0))}`);
   const pending = state.supplements.length > state.appliedCount;
-  workspaceView.update(preview, hasCode(), configuration.enabled() ? configuration.preview() : [], {
+  const uploadError = $('code-error').textContent;
+  $('clear-code-error').hidden = !uploadError;
+  workspaceView.update(preview, hasExecutionCode, configuration.preview(), {
     tree: state.prepared?.deliveryTree, selected: [...state.selectedSources], busy: state.busy || pending,
   });
   const blockers = packBlockers({ version: versionInput.value, versionReady: Boolean(validVersion), versionLoading: state.versionLoading,
-    versionError: $('version-error').textContent, batch: batchInput.value, file: state.file, hasLoose: state.supplements.length > 0, uploadError: $('code-error').textContent,
-    environment, configurationError: configuration.error(), supplementError,
-    configurationMatches: !configuration.enabled() || !validVersion || configuration.matches(validVersion.moduleEnglishName),
+    versionError: $('version-error').textContent, batch: batchInput.value, file: state.file, hasLoose: state.supplements.length > 0, uploadError,
+    hasConfiguration, configurationError: configuration.error(), supplementError,
+    configurationMatches: !hasConfiguration || !validVersion || configuration.matches(validVersion.moduleEnglishName),
     flowError: form.querySelector('input[name=flowMode]:checked')?.value === 'manual' ? $('flow-file-error').textContent : '' });
   const ready = blockers.length === 0;
-  const uploadedStatus = $('code-files').querySelector('.file-size');
-  if (uploadedStatus && state.file) {
-    const note = state.busy ? '正在处理，请稍候' : state.prepared ? (pending ? '有补充内容待合并' : '已解析，可编辑')
-      : blockers.length ? '等待补全信息，请查看右侧原因' : state.error ? '解析未完成，请查看右侧错误提示'
-      : state.autoPreview ? '即将开始解析' : '待解析，请点击“生成真实预览”';
-    uploadedStatus.textContent = `${formatBytes(state.file.size)} · ${note}`;
-  }
   packButton.disabled = state.busy || !ready;
   $('check-flow').disabled = state.busy || !ready;
   $('preview-package').disabled = state.busy || !ready;
   $('preview-package').textContent = state.prepared ? '更新真实预览' : '生成真实预览';
   text('preview-kind', state.prepared ? (pending ? '待更新' : '真实目录') : '结构示意');
-  text('preview-description', state.prepared ? (pending ? '有待合并内容，更新预览后再编辑文件。' : '以下为本次生成包的真实目录，ZIP 可展开，上传文件可勾选删除。') : '填写版本信息并上传执行码后，生成真实交付目录。');
   updateSelectionControls();
   if (ready && state.autoPreview && !state.busy && !state.error && !state.prepared) {
     clearTimeout(previewTimer);previewTimer = setTimeout(() => { state.autoPreview = false;previewPackage(); }, 400);
@@ -201,7 +193,7 @@ function renderMainFile() {
   const description = element('div', 'file-description');
   const name = element('span', 'file-name', file.name);
   name.title = file.name;
-  description.append(name, element('small', 'file-size', `${formatBytes(file.size)} · 等待解析归档`));
+  description.append(name, element('small', 'file-size', formatBytes(file.size)));
   const remove = element('button', 'remove-file', '×');
   remove.type = 'button';
   remove.setAttribute('aria-label', `移除 ${file.name}`);
@@ -251,7 +243,7 @@ form.addEventListener('submit', async (event) => {
   event.preventDefault();
   if (state.busy || packButton.disabled) return;
   const version = state.version.version;
-  const environment = form.querySelector('input[name=environment]:checked').value;
+  const environment = environmentSelect.value;
   const data = requestData();
   clearResult(false);
   state.busy = true; state.activity = '准备上传执行码…';
@@ -261,7 +253,7 @@ form.addEventListener('submit', async (event) => {
     state.activity = '正在核对流程编排…'; updateSummary();
     const prepared = await checkFlow(data);
     try {
-      state.activity = '正在保存版本记录并解析接口 SQL…';updateSummary();
+      state.activity = prepared.packaging?.sqlFiles?.length ? '正在保存版本记录并解析接口 SQL…' : '正在保存版本记录…';updateSummary();
       state.record = await workstation.register(prepared);
       text('register-result', '已登记到版本发布清单，当前为未发布。');$('register-version').hidden = true;
     } catch (error) {
@@ -271,7 +263,8 @@ form.addEventListener('submit', async (event) => {
     if (!downloadUrl) throw new Error('服务返回的下载地址无效，请重新生成版本包');
     const link = $('download-again');
     link.href = downloadUrl; link.download = prepared.fileName;
-    text('result-description', `${version}.zip · ${formatBytes(prepared.size)} · ${environment} · ${state.record ? '已保存到版本发布清单' : '临时保留，最多30分钟'}`);
+    text('result-description', [`${version}.zip`, formatBytes(prepared.size), environment,
+      state.record ? '已保存到版本发布清单' : '临时保留，最多30分钟'].filter(Boolean).join(' · '));
     $('result-card').hidden = false;
     triggerDownload(downloadUrl, prepared.fileName);
   } catch (error) { state.error = error.message || '打包失败，请稍后重试'; }
@@ -283,7 +276,7 @@ function requestData() {
   const data = new FormData();
   data.append('version', state.version.version);
   data.append('batchNo', batchInput.value);
-  data.append('environment', form.querySelector('input[name=environment]:checked').value);
+  if (environmentSelect.value) data.append('environment', environmentSelect.value);
   if (state.file) data.append('executionArchive', state.file, state.file.name);
   for (const file of state.supplements) data.append('supplements', file, file.name);
   if (state.sourceRemovals.length) data.append('sourceRemovals', JSON.stringify(state.sourceRemovals));
@@ -359,7 +352,7 @@ function renderSupplements() {
     label.append(checkbox, element('span', '', `${file.name} · ${formatBytes(file.size)}${file.replaced ? ' · 原安装脚本由系统替换' : ''}`));return label;
   }));
   const changes = state.prepared?.changes;
-  text('supplement-changes', changes ? `本次新增 ${changes.added.length} 项：${changes.added.join('、') || '无'}；覆盖 ${changes.overwritten.length} 项：${changes.overwritten.join('、') || '无'}；删除 ${changes.removed?.length || 0} 项：${changes.removed?.join('、') || '无'}。${state.supplements.length > state.appliedCount ? '另有待合并内容，请校验或打包。' : ''}` : '合并后将显示新增、覆盖、删除和执行码清单。');
+  text('supplement-changes', changes && hasCode() ? `本次新增 ${changes.added.length} 项：${changes.added.join('、') || '无'}；覆盖 ${changes.overwritten.length} 项：${changes.overwritten.join('、') || '无'}；删除 ${changes.removed?.length || 0} 项：${changes.removed?.join('、') || '无'}。${state.supplements.length > state.appliedCount ? '另有待合并内容，请校验或打包。' : ''}` : '');
   updateSelectionControls();
 }
 
@@ -438,7 +431,7 @@ form.querySelectorAll('input[name=flowMode]').forEach(input => input.addEventLis
   clearResult(); $('flow-upload').hidden = input.value !== 'manual'; updateSummary();
 }));
 async function previewPackage() {
-  if (state.busy || !hasCode() || !state.version) return;
+  if (state.busy || (!hasCode() && !configuration.enabled()) || !state.version) return;
   clearTimeout(previewTimer);state.autoPreview = false;state.error = '';text('execution-edit-error', '');
   state.busy = true; state.activity = '正在核对流程编排…'; fields.disabled = true; updateSummary();
   try { await checkFlow(requestData()); }
@@ -450,7 +443,7 @@ $('preview-package').addEventListener('click', previewPackage);
 
 versionInput.addEventListener('input', () => {
   clearResult(); clearTimeout(parseTimer); parseController?.abort(); parseGate.invalidate();
-  state.version = null; showVersion(null); text('version-error', ''); versionInput.removeAttribute('aria-invalid');
+  state.version = null; text('version-error', ''); versionInput.removeAttribute('aria-invalid');
   state.versionLoading = Boolean(versionInput.value.trim());
   updateSummary(); parseTimer = setTimeout(parseVersion, 400);
 });
@@ -460,8 +453,9 @@ $('fill-example').addEventListener('click', () => {
 });
 batchInput.addEventListener('input', () => { clearResult(); text('batch-error', ''); batchInput.removeAttribute('aria-invalid'); updateSummary(); });
 batchInput.addEventListener('blur', () => { const error = validateBatch(batchInput.value); text('batch-error', error); batchInput.setAttribute('aria-invalid', String(Boolean(error))); });
-form.querySelectorAll('input[name=environment]').forEach((input) => input.addEventListener('change', () => { clearResult(); updateSummary(); }));
+environmentSelect.addEventListener('change', () => { clearResult(); updateSummary(); });
 $('choose-code').addEventListener('click', () => uploadInput.click());
+$('clear-code-error').addEventListener('click', () => { clearResult();text('code-error', '');updateSummary(); });
 uploadInput.addEventListener('change', () => selectFile(uploadInput.files));
 const dropzone = $('code-drop');
 ['dragenter', 'dragover'].forEach((name) => dropzone.addEventListener(name, (event) => {
@@ -481,4 +475,4 @@ async function checkConnection() {
     connection.className = 'connection offline'; connection.replaceChildren(element('i'), document.createTextNode('服务连接异常'));
   }
 }
-showVersion(null); updateSummary(); checkConnection();
+updateSummary(); checkConnection();

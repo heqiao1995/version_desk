@@ -1,16 +1,23 @@
 package com.autopack;
 
+import com.autopack.dto.ConfigurationUploads;
 import com.autopack.service.ConfigurationCatalogService;
+import com.autopack.service.ConfigurationPackService;
+import com.autopack.service.SystemSettings;
+import com.autopack.util.ReleaseVersion;
 import com.autopack.util.XlsxWorkbook;
 import com.fasterxml.jackson.databind.*;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder;
+import org.springframework.web.multipart.MultipartFile;
 import java.nio.charset.*;
+import java.nio.file.Path;
 import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -24,12 +31,16 @@ class ConfigurationApiTest {
     @Autowired ObjectMapper mapper;
 
     private MockMultipartHttpServletRequestBuilder request(String code) throws Exception {
-        MockMultipartHttpServletRequestBuilder request=multipart("/api/release/prepare").file(ExecutionArchiveReaderTest.upload(ExecutionArchiveReaderTest.zip("a.sql","SELECT 1;")));
+        return configurationRequest("/api/release/prepare",code).file(ExecutionArchiveReaderTest.upload(ExecutionArchiveReaderTest.zip("a.sql","SELECT 1;")));
+    }
+    private MockMultipartHttpServletRequestBuilder configurationRequest(String endpoint,String code) {
+        MockMultipartHttpServletRequestBuilder request=multipart(endpoint);
         request.param("version","T-BPS_V"+code+"_B30.1").param("batchNo","26年12月独立").param("environment","T5").param("configurationVersion","v2612.1.0");
         return request;
     }
     private MockMultipartFile upload(String level,JsonNode spec,byte[] bytes) {
-        return new MockMultipartFile(level+"Config_"+spec.get("componentCode").asText()+"_"+spec.get("node").asText(),"input."+(level.equals("file")?"xml":"yml"),"application/octet-stream",bytes);
+        String name=level.equals("file")?spec.get("uploadName").asText():"input.yml";
+        return new MockMultipartFile(level+"Config_"+spec.get("componentCode").asText()+"_"+spec.get("node").asText(),name,"application/octet-stream",bytes);
     }
     static byte[] customer() throws Exception {
         String ns=XlsxWorkbook.NS;
@@ -47,7 +58,8 @@ class ConfigurationApiTest {
     @Test void allFourModulesDeliverOriginalApplicationFilesAndGenerateProductionMetadata() throws Exception {
         for(String[] module:new String[][]{{"DFILE","02.0D"},{"OFILE","02.0H"},{"FILEGD","02.1D"},{"FILEGO","02.1H"}}) {
             JsonNode definition=catalog.forModule(module[0]);String component=definition.get("applicationFiles").get(0).get("componentCode").asText();
-            MockMultipartHttpServletRequestBuilder request=request(module[1]);
+            boolean configurationOnly=module[0].startsWith("FILEG");
+            MockMultipartHttpServletRequestBuilder request=configurationOnly?configurationRequest("/api/release/prepare",module[1]):request(module[1]);
             byte[] yml=("# 原样保留 GBK 注释\r\npassword: ${TEST_SECRET}\r\n").getBytes(Charset.forName("GB18030")),customer=customer();
             for(JsonNode spec:definition.get("applicationFiles")) if(spec.get("componentCode").asText().equals(component)) request.file(upload("application",spec,yml));
             request.file(new MockMultipartFile("parameterCustomization","参数客户化信息.xlsx","application/octet-stream",customer));
@@ -71,7 +83,24 @@ class ConfigurationApiTest {
             assertFalse(manifest.contains("fake-private-value"));assertTrue(manifest.contains("\"environment\" : \"T5\""));
             byte[] flow=release.entrySet().stream().filter(entry->entry.getKey().contains("/deployflow/")&&entry.getKey().endsWith(".xlsx")).findFirst().get().getValue();
             assertTrue(workbook(flow).rows("作业列表",3).stream().anyMatch(row->row.get(1).equals("TSF部署组")&&row.get(2).contains(component.startsWith("filegw")?"service-filegw":"application-"+component.substring(component.lastIndexOf('_')+1))));
-            assertFalse(release.keySet().stream().anyMatch(name->name.contains("exe/tsf/")&&name.endsWith(".zip")),"Config publication does not fabricate a binary TSF package");
+            if(configurationOnly) {
+                assertFalse(release.keySet().stream().anyMatch(name->name.startsWith("exe/script/")||name.startsWith("reldoc/")&&!name.equals("reldoc/")));
+                assertFalse(workbook(flow).rows("作业列表",3).stream().anyMatch(row->row.get(1).equals("脚本")));
+                assertEquals(0,ZipTestUtils.metadata(release).get("sourceFiles").size());
+            }
+            assertFalse(release.keySet().stream().anyMatch(name->name.startsWith("exe/tsf/")||name.endsWith("_tsf.zip")),"Config publication does not fabricate a binary TSF package");
+        }
+    }
+
+    @Test void fileLevelConfigurationCanBePackedAndValidatedWithoutExecutionCode() throws Exception {
+        JsonNode specs=catalog.forModule("DFILE").get("fileFiles");
+        String component=specs.get(0).get("componentCode").asText();
+        for(String endpoint:Arrays.asList("/api/release/pack","/api/release/deployflow/validate")) {
+            MockMultipartHttpServletRequestBuilder request=configurationRequest(endpoint,"02.0D");
+            for(JsonNode spec:specs)if(spec.get("componentCode").asText().equals(component)) {
+                request.file(upload("file",spec,"<Configuration/>".getBytes(StandardCharsets.UTF_8)));
+            }
+            mvc.perform(request).andExpect(status().isOk());
         }
     }
 
@@ -84,6 +113,19 @@ class ConfigurationApiTest {
             assertEquals(2,release.keySet().stream().filter(name->name.contains("/文件级配置/")&&name.endsWith(".zip")).count());
             assertEquals(2,release.keySet().stream().filter(name->name.contains("/文件级配置/")&&name.endsWith(".xlsx")).count());
             assertFalse(release.keySet().stream().anyMatch(name->name.contains("/应用级配置/")));
+            for(JsonNode spec:definition.get("fileFiles")) {
+                if(!spec.get("componentCode").asText().equals(component)) continue;
+                String node=spec.get("node").asText();
+                String prefix="exe/param/参数配置/文件级配置/T-BPS+"+node+"+文件级配置参数批量发布信息_";
+                byte[] data=release.entrySet().stream().filter(e->e.getKey().startsWith(prefix) && e.getKey().endsWith(".xlsx")).findFirst().get().getValue();
+                XlsxWorkbook book=workbook(data);
+                List<XlsxWorkbook.Row> releaseRows=book.rows(book.sheetNames().get(0),7);
+                assertEquals(2,releaseRows.size());
+                int nameColumn=releaseRows.get(0).values.indexOf("配置名称");
+                assertTrue(nameColumn>=0);
+                assertEquals(spec.get("configName").asText(),releaseRows.get(1).get(nameColumn));
+                assertEquals(spec.get("deployGroup").asText(),releaseRows.get(1).get(6));
+            }
             for(Map.Entry<String,byte[]> entry:release.entrySet()) if(entry.getKey().contains("/文件级配置/")&&entry.getKey().endsWith(".zip")) {
                 Map<String,byte[]> inner=ZipTestUtils.entries(entry.getValue());assertEquals(2,inner.size());
                 assertTrue(inner.keySet().stream().noneMatch(name->name.contains("/")),"File-level ZIP directly contains XML and its information workbook");
@@ -93,9 +135,60 @@ class ConfigurationApiTest {
                 XlsxWorkbook book=workbook(info);
                 List<XlsxWorkbook.Row> infoRows=book.rows(book.sheetNames().get(0),10);
                 for(XlsxWorkbook.Row row:infoRows.subList(1,infoRows.size())) {
+                    assertArrayEquals(xml,inner.get(row.get(0)+"+"+row.get(2)));
+                    assertEquals("/appuser/logconfig/",row.get(3));
                     assertEquals("26年12月独立",row.get(6));
                     assertEquals("T-BPS_V"+module[1]+"_B30.1",row.get(7));
                 }
+            }
+        }
+    }
+
+    @Test void configuredPublicationNameAppearsInBothFileLevelWorkbooksForEachNode(@TempDir Path workspace) throws Exception {
+        SystemSettings settings=new SystemSettings(workspace.toString(),mapper);
+        SystemSettings.Values update=new SystemSettings.Values();
+        for(String node:Arrays.asList("fj","fk"))
+            update.getPublicationConfigNames().put("DFILE|fileConfig_tbpsd_ol_"+node,"本次日志配置_"+node);
+        settings.save(update);
+        ConfigurationCatalogService configuredCatalog=new ConfigurationCatalogService(settings);
+        ConfigurationPackService service=new ConfigurationPackService(configuredCatalog);
+        Map<String,MultipartFile> inputs=new LinkedHashMap<>();
+        byte[] xml="<Configuration/>".getBytes(StandardCharsets.UTF_8);
+        for(JsonNode spec:configuredCatalog.forModule("DFILE").get("fileFiles")) {
+            if(!"tbpsd_ol".equals(spec.get("componentCode").asText())) continue;
+            MultipartFile file=upload("file",spec,xml);
+            inputs.put(file.getName(),file);
+        }
+        Map<String,byte[]> packed=service.generate(ReleaseVersion.parse("T-BPS_V02.0D_B30"),"2612",
+                new ConfigurationUploads("v1",inputs,null,true)).getFiles();
+        for(String node:Arrays.asList("fj","fk")) {
+            String folder="文件级配置/T-BPS+";
+            byte[] archive=packed.entrySet().stream().filter(e->e.getKey().startsWith(folder+"nm+"+node+"_")).findFirst().get().getValue();
+            Map<String,byte[]> inner=ZipTestUtils.entries(archive);
+            assertArrayEquals(xml,inner.get("tbpsd_log4j2_ol_"+node+"+log4j2.xml"));
+            byte[] info=inner.entrySet().stream().filter(e->e.getKey().endsWith(".xlsx")).findFirst().get().getValue();
+            byte[] release=packed.entrySet().stream().filter(e->e.getKey().startsWith(folder+node+"+文件级配置参数批量发布信息_")).findFirst().get().getValue();
+            for(byte[] xlsx:Arrays.asList(info,release)) {
+                XlsxWorkbook book=workbook(xlsx);
+                List<XlsxWorkbook.Row> rows=book.rows(book.sheetNames().get(0),10);
+                assertEquals(2,rows.size());
+                int configColumn=rows.get(0).values.indexOf("配置名称");
+                assertTrue(configColumn>=0);
+                assertEquals("本次日志配置_"+node,rows.get(1).get(configColumn));
+            }
+        }
+    }
+
+    @Test void fileUploadRejectsPublicationNameWrongNodeAndUnknownXmlEvenForExplicitMultipartSlots() throws Exception {
+        for(String validate:Arrays.asList("true","false")) {
+            for(String invalid:Arrays.asList("tbpsd_log4j2_ol_fj.xml","tbpsd_log4j2_ol_fk+log4j2.xml","other+log4j2.xml")) {
+                byte[] xml="<Configuration/>".getBytes(StandardCharsets.UTF_8);
+                MockMultipartHttpServletRequestBuilder req=configurationRequest("/api/release/prepare","02.0D");
+                req.param("validateConfigurationNames",validate);
+                req.file(new MockMultipartFile("fileConfig_tbpsd_ol_fj",invalid,"application/xml",xml))
+                        .file(new MockMultipartFile("fileConfig_tbpsd_ol_fk","tbpsd_log4j2_ol_fk+log4j2.xml","application/xml",xml));
+                mvc.perform(req).andExpect(status().isBadRequest())
+                        .andExpect(jsonPath("$.error").value(org.hamcrest.Matchers.containsString("tbpsd_log4j2_ol_fj+log4j2.xml")));
             }
         }
     }

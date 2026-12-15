@@ -155,7 +155,8 @@ class ReleaseApiTest {
             assertFalse(install.contains("pre_install.sh"));
             assertTrue(install.contains("-v record_id=${record_id}"));
             assertTrue(install.indexOf("002_insert.sql") < install.indexOf("001_create.sql"));
-            Map<String, byte[]> tsf = ZipTestUtils.entries(ZipTestUtils.tsfArchive(outer,version));
+            Map<String, byte[]> tsf = ZipTestUtils.entries(ZipTestUtils.tsfArchive(outer));
+            assertFalse(outer.keySet().stream().anyMatch(name->name.startsWith("exe/tsf/")));
             assertFalse(tsf.keySet().stream().anyMatch(name->name.toLowerCase(Locale.ROOT).endsWith(".json")));
             Set<String> tsfRoots=new HashSet<>(Collections.singleton("tsf-package-list.txt"));
             for(TsfModuleType component:TsfModuleType.values())if(expectedComponents.contains(component.getCode()))tsfRoots.add(component.getFolderName());
@@ -170,6 +171,9 @@ class ReleaseApiTest {
             assertEquals("26年12月独立", manifest.get("batchNo").asText());
             assertEquals("T3", manifest.get("environment").asText());
             assertEquals(mapper.valueToTree(expectedComponents), manifest.get("tsfModules"));
+            String tsfPath = manifest.get("tsfArchive").asText();
+            assertTrue(tsfPath.matches("exe/[0-9]{14}_T-BPS_" + module.getEnglishName() + "_tsf\\.zip"));
+            assertTrue(outer.containsKey(tsfPath));
             assertEquals("wrapper/install.sh", manifest.get("replacedInstallScripts").get(0).asText());
         }
     }
@@ -182,8 +186,7 @@ class ReleaseApiTest {
                     .file(ExecutionArchiveReaderTest.upload(ExecutionArchiveReaderTest.zip("a.sql", "SELECT 1;")))
                     .param("version", version).param("batchNo", "26/12:独立").param("environment", environment));
             assertTrue(entries.containsKey("exe/script/version_sql_26_12_独立.zip"));
-            assertTrue(entries.containsKey("exe/tsf/"));
-            assertFalse(entries.keySet().stream().anyMatch(path -> path.contains("exe/tsf/") && path.endsWith(".zip")));
+            assertFalse(entries.keySet().stream().anyMatch(path -> path.startsWith("exe/tsf/") || path.endsWith("_tsf.zip")));
             assertEquals("26/12:独立", ZipTestUtils.metadata(entries).get("batchNo").asText());
         }
     }
@@ -197,6 +200,31 @@ class ReleaseApiTest {
                     .andExpect(status().isBadRequest()).andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                     .andExpect(jsonPath("$.error").value(org.hamcrest.Matchers.containsString(name)));
         }
+    }
+
+    @Test
+    void acceptsNoEnvironmentAndLeavesGeneratedWorkbookCellsBlank() throws Exception {
+        String version = "T-BPS_V02.0D_B30";
+        byte[] input = ExecutionArchiveReaderTest.zip("a.sql", "SELECT :record_id;");
+        Map<String, byte[]> release = ZipTestUtils.prepare(mvc, mapper, multipart("/api/release/prepare")
+                .file(ExecutionArchiveReaderTest.upload(input)).param("version", version).param("batchNo", "2611"));
+        JsonNode packaging = ZipTestUtils.metadata(release);
+        assertEquals("", packaging.get("environment").asText());
+        assertEquals("reldoc/环境参数_T-BPS_DFILE_红字客户化.xlsx", packaging.get("parameterWorkbook").asText());
+        XlsxWorkbook customer = new XlsxWorkbook(release.get(packaging.get("parameterWorkbook").asText()));
+        List<XlsxWorkbook.Row> parameterRows = customer.rows(customer.sheetNames().get(1), 7);
+        XlsxWorkbook.Row parameter = parameterRows.stream().filter(row -> row.get(2).equals("record_id")).findFirst().get();
+        assertEquals("", parameter.get(1));
+        XlsxWorkbook groups = new XlsxWorkbook(release.get(packaging.get("serverGroupWorkbook").asText()));
+        for (String sheet : Arrays.asList("服务器分组", "引用服务器IP", "引用环境变量")) {
+            List<XlsxWorkbook.Row> rows = groups.rows(sheet, 10);
+            assertTrue(rows.size() > 1);
+            assertTrue(rows.subList(1, rows.size()).stream().allMatch(row -> row.get(1).isEmpty()), sheet);
+        }
+        mvc.perform(multipart("/api/release/deployflow/validate").file(ExecutionArchiveReaderTest.upload(input))
+                .param("version", version).param("batchNo", "2611").param("environment", "")).andExpect(status().isOk());
+        mvc.perform(multipart("/api/release/pack").file(ExecutionArchiveReaderTest.upload(input))
+                .param("version", version).param("batchNo", "2611")).andExpect(status().isOk());
     }
 
     @Test

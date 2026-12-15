@@ -12,7 +12,7 @@ try {
  await page.goto(base,{waitUntil:'networkidle'});
  assert.equal(await page.locator('.upload-explanation').count(),0);
  await page.locator('#version').fill('T-BPS_V02.0D_B30.1');await page.locator('#batchNo').fill('27年1月独立批次');
- await page.locator('input[name=environment][value=T3]').check({force:true});
+ await page.locator('#pack-environment').selectOption('T3');
  await page.locator('#code-file').setInputFiles('target/backup-browser-input.zip');
  const first=page.waitForEvent('download');await page.locator('#pack-button').click();await (await first).saveAs(`${output}/initial.zip`);
  await page.locator('#result-card').waitFor({state:'visible'});

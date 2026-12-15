@@ -46,7 +46,7 @@ class DeliveryEditingTest {
         List<JsonNode> nodes=flatten(prepared.get("deliveryTree"));
         Set<String> paths=nodes.stream().map(n->n.get("path").asText()).collect(Collectors.toSet());String root="";
         assertTrue(paths.contains(root+"exe/script/version_sql_27_1.zip!/sqls/03_sql_dml/a.sql"));
-        assertTrue(nodes.stream().anyMatch(n->n.get("name").asText().matches("[0-9]{14}_T-BPS_OFILE_tsf\\.zip")));
+        assertTrue(nodes.stream().anyMatch(n->n.get("type").asText().equals("archive")&&n.get("path").asText().matches("exe/[0-9]{14}_T-BPS_OFILE_tsf\\.zip")));
         assertFalse(nodes.stream().anyMatch(n->n.get("type").asText().equals("directory")&&n.get("name").asText().matches("[0-9]{14}_T-BPS_.*_tsf")));
         JsonNode manifest=manifest(entries(prepared),"02.0H");assertTrue(paths.contains(root+manifest.get("tsfArchive").asText()));
         assertEquals(2,nodes.stream().filter(n->n.path("sourceName").asText().equals("t20382-online-bootstrap.jar")).count());
@@ -67,7 +67,7 @@ class DeliveryEditingTest {
         Map<String,byte[]> sql=ZipTestUtils.entries(zip.get(root+"exe/script/version_sql_27_1.zip"));
         assertFalse(sql.containsKey("sqls/pre_install.sh"));assertFalse(sql.containsKey("sqls/uninstall.sh"));assertFalse(sql.keySet().stream().anyMatch(n->n.endsWith("remove.sql")||n.endsWith("create_dir.sh")));
         assertTrue(text(sql.get("sqls/install.sh")).contains("keep_param"));assertFalse(text(sql.get("sqls/install.sh")).contains("removed_param"));
-        assertEquals(0,info.get("tsfModules").size());assertTrue(info.get("tsfArchive").isNull());assertFalse(zip.keySet().stream().anyMatch(n->n.contains("exe/tsf/")&&n.endsWith(".zip")));
+        assertEquals(0,info.get("tsfModules").size());assertTrue(info.get("tsfArchive").isNull());assertFalse(zip.keySet().stream().anyMatch(n->n.startsWith("exe/tsf/")||n.endsWith("_tsf.zip")));
         assertFalse(info.get("customerParameters").toString().contains("obsolete_dir"));assertFalse(info.get("customerParameters").toString().contains("removed_param"));
         XlsxWorkbook customer=new XlsxWorkbook(zip.get(root+info.get("parameterWorkbook").asText()));
         assertFalse(customer.rows(customer.sheetNames().get(1),7).stream().map(r->r.values.toString()).collect(Collectors.joining()).contains("removed_param"));
@@ -142,9 +142,11 @@ class DeliveryEditingTest {
         request.file(new MockMultipartFile("parameterCustomization","customer.xlsx","application/octet-stream",customer));
         for(JsonNode spec:specs)if(spec.get("componentCode").asText().equals(component))request.file(new MockMultipartFile(
                 "applicationConfig_"+component+"_"+spec.get("node").asText(),spec.get("uploadName").asText(),"application/octet-stream","key: ${CFG_PARAM}\r\n".getBytes(StandardCharsets.UTF_8)));
-        JsonNode base=read(mvc.perform(request).andExpect(status().isOk()).andReturn());JsonNode next=remove(base,"remove.sql");
+        JsonNode base=read(mvc.perform(request).andExpect(status().isOk()).andReturn());JsonNode next=remove(base,"remove.sql","keep.sql");
         List<JsonNode> nodes=flatten(next.get("deliveryTree"));assertTrue(nodes.stream().anyMatch(n->n.get("path").asText().contains("/param/")&&n.get("name").asText().endsWith(".yml")));
         Map<String,byte[]> zip=entries(next);String root="exe/param/参数配置/应用级配置/";
+        assertFalse(zip.keySet().stream().anyMatch(name->name.startsWith("exe/script/")));
+        assertEquals(0,next.get("inputs").size());
         Map<String,byte[]> application=ZipTestUtils.entries(zip.get(root+"参数客户化模板-应用级.zip"));assertArrayEquals(customer,application.get("参数客户化信息.xlsx"));
         for(Map.Entry<String,byte[]> entry:application.entrySet())if(entry.getKey().endsWith(".yml"))assertEquals("key: ${CFG_PARAM}\r\n",text(entry.getValue()));
     }

@@ -10,7 +10,7 @@
 │  ├─ script/version_sql_批次.zip
 │  ├─ deployflow/
 │  │  └─ T-BPS_模块名_批次_流程编排.xlsx
-│  └─ tsf/
+│  └─ 20261205220000_T-BPS_DFILE_tsf.zip
 └─ reldoc/
    ├─ 环境参数_T-BPS_英文模块名_环境_红字客户化.xlsx
    └─ 脚本服务器分组__T-BPS_分组模块名_日期_时间.xlsx

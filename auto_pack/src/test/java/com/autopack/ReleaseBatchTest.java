@@ -37,6 +37,59 @@ class ReleaseBatchTest {
     }
     private void relation(String id,String value) throws Exception {mvc.perform(put("/api/workstation/versions/"+id+"/relation").contentType("application/json").content("{\"relation\":\""+value+"\"}")).andExpect(status().isOk());}
 
+    private void setVoided(String id,boolean voided) throws Exception {
+        String url="/api/workstation/versions/"+id;
+        long revision=mapper.readTree(mvc.perform(get(url+"/changes")).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsByteArray()).get("revision").asLong();
+        mvc.perform(post(url+(voided?"/void":"/restore")).contentType("application/json")
+                .content("{\"revision\":"+revision+"}")).andExpect(status().isOk());
+    }
+
+    @Test void voidedFeaturesRemainRecoverableAndOverridesOnlyApplyToTheReviewedPredecessor() throws Exception {
+        String batchNo="B作废恢复回归", base="T-BPS_V02.0D_B886";
+        String first=register(base,batchNo,ExecutionArchiveReaderTest.zip("same.sql","SELECT 1;"));
+        String last=register(base+".10",batchNo,ExecutionArchiveReaderTest.zip("same.sql","SELECT 10;"));
+        String middle=register(base+".2",batchNo,ExecutionArchiveReaderTest.zip("same.sql","SELECT 2;"));
+        String ptf=register("T-BPS_V02.0D_PTF886",batchNo,ExecutionArchiveReaderTest.zip("p.sql","SELECT 3;"));
+        String sp=register("T-BPS_V02.0D_SP886",batchNo,ExecutionArchiveReaderTest.zip("s.sql","SELECT 4;"));
+        relation(last,"override");
+        assertTrue(node(batch(batchNo),middle).get("skipped").asBoolean());
+
+        setVoided(middle,true);
+        JsonNode changed=batch(batchNo);
+        assertEquals(middle,changed.get("voidedVersions").get(0).get("id").asText());
+        assertEquals(base,node(changed,last).get("predecessor").asText());
+        assertEquals("pending",node(changed,last).get("relation").asText());
+        assertFalse(node(changed,first).get("skipped").asBoolean());
+        assertEquals(0,changed.get("skippedCount").asInt());
+        merge("T-BPS_V02.0D_SP887",middle).andExpect(status().isBadRequest());
+
+        setVoided(middle,false);
+        JsonNode restored=batch(batchNo);
+        assertEquals(0,restored.get("voidedVersions").size());
+        assertEquals(base+".2",node(restored,last).get("predecessor").asText());
+        assertEquals("override",node(restored,last).get("relation").asText());
+        assertTrue(node(restored,middle).get("skipped").asBoolean());
+
+        for(String id:new String[]{last,first,middle,ptf,sp})setVoided(id,true);
+        JsonNode empty=batch(batchNo);
+        assertTrue(empty.get("versions").isEmpty());
+        assertEquals(0,empty.get("pendingCount").asInt());
+        assertEquals(0,empty.get("skippedCount").asInt());
+        assertTrue(empty.get("mergedVersions").isEmpty());
+        JsonNode archived=empty.get("voidedVersions");
+        assertEquals(java.util.Arrays.asList(first,middle,last),archived.findValuesAsText("id"));
+        for(JsonNode row:archived){
+            assertTrue(row.get("voided").asBoolean());
+            assertFalse(row.get("published").asBoolean());
+            assertTrue(row.get("voidedAt").isTextual());
+            assertEquals(batchNo,row.get("batchNo").asText());
+            assertEquals("DFILE",row.get("module").asText());
+        }
+        setVoided(middle,false);
+        assertEquals("first",node(batch(batchNo),middle).get("relation").asText());
+    }
+
     @Test void supplementsWithoutSharedChangesAreIncrementsAndFormattingOnlyChangesAreNotConflicts() throws Exception {
         String first=register("T-BPS_V02.0D_B81","2801批次",ExecutionArchiveReaderTest.zip("a.sql","SELECT :one;","c.sql","SELECT :keep;"));
         String second=register("T-BPS_V02.0D_B81.1","2801批次",ExecutionArchiveReaderTest.zip("b.sql","SELECT :two;","c.sql","SELECT   :keep ;  -- reformatted\n"));

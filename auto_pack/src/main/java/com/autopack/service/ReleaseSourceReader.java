@@ -1,5 +1,6 @@
 package com.autopack.service;
 
+import com.autopack.enums.TsfModuleType;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
@@ -22,13 +23,18 @@ public class ReleaseSourceReader {
 
     /** Returns file name (original case) to an extracted copy under {@code workspace}, in the order the package lists them. */
     public LinkedHashMap<String,Path> read(Path release,String label,Path workspace) throws IOException {
+        return read(release,label,workspace,null);
+    }
+
+    public LinkedHashMap<String,Path> read(Path release,String label,Path workspace,DeliveryLayout layout) throws IOException {
         try(ZipFile zip=new ZipFile(release.toFile())) {
             ZipEntry manifest=null,sqlZip=null,tsfZip=null;
             for(ZipEntry entry:Collections.list(zip.entries())) {
                 String name=entry.getName();if(entry.isDirectory())continue;
                 if(name.equals("exe/release-info.json")||name.endsWith("/exe/release-info.json"))manifest=entry;
                 else if(name.matches("(.*/)?exe/script/[^/]+\\.zip"))sqlZip=entry;
-                else if(name.matches("(.*/)?exe/tsf/[^/]+\\.zip"))tsfZip=entry;
+                else if(name.matches("(.*/)?exe/[^/]+_tsf\\.zip"))tsfZip=entry;
+                else if(tsfZip==null&&name.matches("(.*/)?exe/tsf/[^/]+\\.zip"))tsfZip=entry;
             }
             // Current packages keep their metadata beside the ZIP; packages made earlier carry it inside.
             Path sidecar=release.getParent().resolve(ReleasePackService.METADATA_FILE);
@@ -36,6 +42,17 @@ public class ReleaseSourceReader {
             JsonNode info;
             if(Files.isRegularFile(sidecar)){try(InputStream input=Files.newInputStream(sidecar)){info=mapper.readTree(input);}}
             else{try(InputStream input=zip.getInputStream(manifest)){info=mapper.readTree(input);}}
+            if(info.has("sqlArchive"))sqlZip=info.path("sqlArchive").isTextual()?zip.getEntry(info.path("sqlArchive").asText()):null;
+            if(info.has("sqlArchive")||tsfZip==null&&info.has("tsfArchive")) {
+                String path=info.path("tsfArchive").asText("");
+                ZipEntry recorded=path.isEmpty()?null:zip.getEntry(path);
+                // Older packages could prefix manifest-relative paths with the version directory.
+                if(recorded==null&&!path.isEmpty()&&manifest!=null) {
+                    String prefix=manifest.getName().substring(0,manifest.getName().length()-"exe/release-info.json".length());
+                    recorded=zip.getEntry(prefix+path);
+                }
+                tsfZip=recorded;
+            }
             Set<String> wanted=new LinkedHashSet<>();
             for(JsonNode path:info.path("sourceFiles")) {
                 String base=path.asText().substring(path.asText().lastIndexOf('/')+1);
@@ -49,8 +66,38 @@ public class ReleaseSourceReader {
             if(!missing.isEmpty())throw new IllegalArgumentException(label+" 的版本包内找不到以下源文件，无法解析："+String.join("、",missing));
             LinkedHashMap<String,Path> result=new LinkedHashMap<>();
             for(String name:wanted)result.put(name,found.get(name.toLowerCase(Locale.ROOT)));
-            return result;
+            return layout==null?result:renameArtifacts(result,info,workspace,layout,label);
         }
+    }
+
+    private LinkedHashMap<String,Path> renameArtifacts(Map<String,Path> files,JsonNode info,Path workspace,DeliveryLayout layout,String label) throws IOException {
+        Map<String,Set<String>> names = new HashMap<>();
+        for (JsonNode node : info.path("tsfModules")) {
+            TsfModuleType component = TsfModuleType.fromCode(node.asText());
+            String old = info.path("tsfArtifactNames").path(component.getCode()).asText(component.getArtifactName());
+            names.computeIfAbsent(old.toLowerCase(Locale.ROOT), key -> new LinkedHashSet<>()).add(layout.artifact(component).getFileName());
+        }
+        LinkedHashMap<String,Path> result = new LinkedHashMap<>();
+        Map<String,Path> seen = new HashMap<>();
+        for (Map.Entry<String,Path> source : files.entrySet()) {
+            Set<String> targets = names.getOrDefault(source.getKey().toLowerCase(Locale.ROOT), Collections.singleton(source.getKey()));
+            boolean first = true;
+            for (String target : targets) {
+                Path prior = seen.putIfAbsent(target.toLowerCase(Locale.ROOT), source.getValue());
+                if (prior != null) {
+                    if (!prior.equals(source.getValue())) throw new IllegalArgumentException(label + " 有多个制品映射到 " + target + "，请检查 JAR 文件名配置");
+                    continue;
+                }
+                Path path = source.getValue();
+                if (!first) {
+                    path = workspace.resolve("part-" + UUID.randomUUID());
+                    try { Files.createLink(path, source.getValue()); }
+                    catch (IOException | UnsupportedOperationException ex) { Files.copy(source.getValue(), path); }
+                }
+                result.put(target, path);first = false;
+            }
+        }
+        return result;
     }
 
     /** Copies the wanted entries (matched by file name, ignoring case; the first match wins) out of an inner ZIP. */

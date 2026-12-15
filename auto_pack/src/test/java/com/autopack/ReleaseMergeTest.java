@@ -54,7 +54,7 @@ class ReleaseMergeTest {
             JsonNode manifest=ZipTestUtils.metadata(release);
             assertEquals("T-BPS_V02.0D_SP77",manifest.get("version").get("version").asText());assertEquals("2699批次",manifest.get("batchNo").asText());
             assertEquals(2,manifest.get("mergedFrom").size());assertTrue(manifest.get("customerParameters").toString().contains("post_dir"));
-            Map<String,byte[]> tsf=ZipTestUtils.entries(ZipTestUtils.tsfArchive(release,"T-BPS_V02.0D_SP77"));
+            Map<String,byte[]> tsf=ZipTestUtils.entries(ZipTestUtils.tsfArchive(release));
             assertTrue(tsf.entrySet().stream().anyMatch(e->e.getKey().endsWith("/t20382-csptcn-bootstrap.jar")&&Arrays.equals(e.getValue(),"web-original".getBytes(StandardCharsets.UTF_8))));
             // Registering the SP package makes the same version number unavailable again.
             mvc.perform(post("/api/workstation/versions").contentType("application/json").content("{\"token\":\""+merged.get("token").asText()+"\"}")).andExpect(status().isOk());
@@ -72,5 +72,170 @@ class ReleaseMergeTest {
         merge("T-BPS_V02.0H_SP78",a).andExpect(status().isBadRequest());
         merge("T-BPS_V02.0D_SP78").andExpect(status().isBadRequest());
         merge("T-BPS_V02.0D_SP78","00000000-0000-0000-0000-000000000000").andExpect(status().isNotFound());
+    }
+
+    @Test void oneBatchSplitsIntoSeveralSpReleasesAndEachVersionNotesWhereItWent() throws Exception {
+        String a=register("T-BPS_V02.0D_B81","2703批次",ExecutionArchiveReaderTest.zip("a.sql","SELECT :one;"));
+        String b=register("T-BPS_V02.0D_B82","2703批次",ExecutionArchiveReaderTest.zip("b.sql","SELECT :two;"));
+        for(String[] part:new String[][]{{"T-BPS_V02.0D_SP81",a},{"T-BPS_V02.0D_SP82",b}}) {
+            JsonNode merged=mapper.readTree(merge(part[0],part[1]).andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray());
+            assertEquals(1,merged.get("merge").get("from").size());
+            mvc.perform(post("/api/workstation/versions").contentType("application/json").content("{\"token\":\""+merged.get("token").asText()+"\"}")).andExpect(status().isOk());
+        }
+        JsonNode batches=mapper.readTree(mvc.perform(get("/api/workstation/batches")).andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray());
+        JsonNode batch=null;for(JsonNode item:batches)if("2703批次".equals(item.get("batchNo").asText()))batch=item;
+        assertNotNull(batch);assertEquals(2,batch.get("mergedVersions").size());
+        Map<String,String> into=new HashMap<>();for(JsonNode node:batch.get("versions"))into.put(node.get("version").asText(),node.get("mergedInto").toString());
+        assertEquals("[\"T-BPS_V02.0D_SP81\"]",into.get("T-BPS_V02.0D_B81"));assertEquals("[\"T-BPS_V02.0D_SP82\"]",into.get("T-BPS_V02.0D_B82"));
+    }
+
+    @Test void versionsOfDifferentModulesAreNotMergedIntoOneRelease() throws Exception {
+        String dfile=register("T-BPS_V02.0D_B83","2704批次",ExecutionArchiveReaderTest.zip("a.sql","SELECT :one;"));
+        String ofile=register("T-BPS_V02.0H_B83","2704批次",ExecutionArchiveReaderTest.zip("b.sql","SELECT :two;"));
+        String message=merge("T-BPS_V02.0D_SP83",dfile,ofile).andExpect(status().isBadRequest()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertTrue(message.contains("不同产品模块"),message);assertTrue(message.contains("按模块分开合并"),message);
+    }
+
+    private void assertSqlConflict(String leftVersion, String rightVersion, String table, String key,
+                                   String earlierInsert, String laterInsert) throws Exception {
+        String batch = "SP合并主键测试-" + leftVersion;
+        String earlyFile = "01-prior.sql", lateFile = "02-next.sql";
+        String early = register(leftVersion, batch, ExecutionArchiveReaderTest.zip(earlyFile, "-- first version\n" + earlierInsert));
+        String late = register(rightVersion, batch, ExecutionArchiveReaderTest.zip(lateFile, "-- later version\n\n" + laterInsert));
+        JsonNode response = mapper.readTree(merge(leftVersion.replace("_B", "_SP"), late, early)
+                .andExpect(status().isBadRequest()).andReturn().getResponse().getContentAsByteArray());
+        String reason = response.path("error").asText();
+        for (String detail : Arrays.asList(table, key, leftVersion, rightVersion, earlyFile, lateFile)) {
+            assertTrue(reason.contains(detail), reason);
+        }
+        assertTrue(reason.matches("(?s).*第\\s*2\\s*行.*"), reason);
+        assertTrue(reason.matches("(?s).*第\\s*3\\s*行.*"), reason);
+    }
+
+    @Test void dfileMergeReportsBothOriginsOfDuplicatePermissionsAndMenuKeys() throws Exception {
+        assertSqlConflict("T-BPS_V02.0D_B831", "T-BPS_V02.0D_B832", "wttfunction", "9381",
+                "INSERT INTO wttfunction(funcid,funcgrpid,functype,entry) VALUES ('9381',91,'4','FIRST上传');",
+                "INSERT INTO wttfunction(functype,entry,funcid,funcgrpid) VALUES ('4','SECOND下载','9381',91);");
+        assertSqlConflict("T-BPS_V02.0D_B833", "T-BPS_V02.0D_B834", "bptoption", "900100",
+                "INSERT INTO bptoption(optionid,optionsn,label,value,description) VALUES ('900100',18,'甲','FIRST','UCFIRST');",
+                "INSERT INTO bptoption(optionsn,optionid,label,value,description) VALUES (018,'900100','乙','SECOND','UCSECOND');");
+    }
+
+    @Test void dfileMergeReportsDuplicateCompositeRolePermissionKeysAcrossVersions() throws Exception {
+        assertSqlConflict("T-BPS_V02.0D_B835", "T-BPS_V02.0D_B836", "wttrolefuncrelation", "9456",
+                "INSERT INTO wttrolefuncrelation(roleid,funcid,adminflag) VALUES ('990001','9456','1');",
+                "INSERT INTO wttrolefuncrelation(funcid,roleid,adminflag) VALUES ('9456','990001','0');");
+    }
+
+    @Test void dfileMergeChecksFinalFilesAndAllowsExplicitDeleteThenInsert() throws Exception {
+        String firstVersion = "T-BPS_V02.0D_B837", secondVersion = firstVersion + ".1", batch = "SP最终脚本测试";
+        String file = "01-reg.sql", obsolete = "INSERT INTO wttfunction(funcid,functype,entry) VALUES ('9401','4','obsolete');";
+        String retained = "INSERT INTO wttfunction(funcid,functype,entry) VALUES ('9402','4','retained');";
+        String laterSql = "INSERT INTO wttfunction(funcid,functype,entry) VALUES ('9401','4','first');\n"
+                + "DELETE FROM wttfunction WHERE funcid='9401';\n"
+                + "INSERT INTO wttfunction(funcid,functype,entry) VALUES ('9401','4','replacement');\n"
+                + "SELECT 'wttfunction is documentation';\nSELECT 2;";
+        String first = register(firstVersion, batch, ExecutionArchiveReaderTest.zip(file, obsolete));
+        String second = register(secondVersion, batch, ExecutionArchiveReaderTest.zip(file, retained, "02-reinsert.sql", laterSql));
+        mvc.perform(put("/api/workstation/versions/" + second + "/relation").contentType("application/json")
+                .content("{\"relation\":\"increment\"}")).andExpect(status().isOk());
+        JsonNode merged = mapper.readTree(merge("T-BPS_V02.0D_SP837", first, second).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsByteArray());
+        try {
+            assertEquals(firstVersion, merged.path("merge").path("overrides").get(0).path("from").asText());
+            Map<String,byte[]> release = ZipTestUtils.prepared(mvc, merged);
+            byte[] sqlPackage = release.entrySet().stream().filter(e -> e.getKey().startsWith("exe/script/") && e.getKey().endsWith(".zip"))
+                    .findFirst().orElseThrow(() -> new AssertionError("Missing SQL package")).getValue();
+            Map<String,byte[]> delivered = ZipTestUtils.entries(sqlPackage);
+            for (String expected : Arrays.asList(file, "02-reinsert.sql")) {
+                byte[] data = delivered.entrySet().stream().filter(e -> e.getKey().endsWith("/" + expected))
+                        .findFirst().orElseThrow(() -> new AssertionError("Missing " + expected)).getValue();
+                String contents = new String(data, StandardCharsets.UTF_8);
+                assertEquals(expected.equals(file) ? retained : laterSql, contents.trim());
+            }
+        } finally {
+            mvc.perform(delete("/api/release/prepared/" + merged.path("token").asText())).andExpect(status().isNoContent());
+        }
+    }
+
+    @Test @org.springframework.test.annotation.DirtiesContext
+    void publishedFeatureVersionCanBeMergedWithoutReapplyingItsInterfaceInsert() throws Exception {
+        String ledger = "/api/workstation/interfaces/DFILE";
+        mvc.perform(multipart(ledger + "/baseline").file(new MockMultipartFile("file", "初版.xlsx",
+                "application/octet-stream", WorkstationFixtures.baseline()))).andExpect(status().isOk());
+        String version = "T-BPS_V02.0D_B840";
+        String sql = "INSERT INTO wttfileregexp(apsysid,fileregexp,script,isforauto) "
+                + "VALUES ('01MERGED','^merged$','合并测试接口','0');";
+        String id = register(version, "SP已发布来源测试", ExecutionArchiveReaderTest.zip("new-file.sql", sql));
+        String record = "/api/workstation/versions/" + id;
+        JsonNode review = mapper.readTree(mvc.perform(get(record + "/changes")).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsByteArray());
+        mvc.perform(post(record + "/publish").contentType("application/json")
+                .content("{\"revision\":" + review.path("revision").asLong() + "}")).andExpect(status().isOk());
+        JsonNode beforeMerge = mapper.readTree(mvc.perform(get(ledger)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsByteArray());
+        assertTrue(beforeMerge.path("entries").findValuesAsText("apsysid").contains("01MERGED"));
+        JsonNode merged = mapper.readTree(merge("T-BPS_V02.0D_SP840", id).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsByteArray());
+        try {
+            assertEquals(version, merged.path("merge").path("from").get(0).asText());
+            JsonNode afterMerge = mapper.readTree(mvc.perform(get(ledger)).andExpect(status().isOk())
+                    .andReturn().getResponse().getContentAsByteArray());
+            assertEquals(beforeMerge, afterMerge);
+        } finally {
+            mvc.perform(delete("/api/release/prepared/" + merged.path("token").asText())).andExpect(status().isNoContent());
+        }
+    }
+
+    @Test void dfileConflictRulesDoNotRejectOtherModules() throws Exception {
+        String sql = "INSERT INTO wttfunction(funcid,functype,entry) VALUES ('9403','4','other');";
+        String batch = "SP海外规则隔离测试";
+        String first = register("T-BPS_V02.0H_B838", batch, ExecutionArchiveReaderTest.zip("01-first.sql", sql));
+        String second = register("T-BPS_V02.0H_B839", batch, ExecutionArchiveReaderTest.zip("02-second.sql", sql));
+        JsonNode merged = mapper.readTree(merge("T-BPS_V02.0H_SP838", first, second).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsByteArray());
+        mvc.perform(delete("/api/release/prepared/" + merged.path("token").asText())).andExpect(status().isNoContent());
+    }
+
+    private long currentRevision(String id) throws Exception {
+        return mapper.readTree(mvc.perform(get("/api/workstation/versions/"+id+"/changes")).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsByteArray()).get("revision").asLong();
+    }
+
+    private org.springframework.test.web.servlet.ResultActions registerPrepared(String token) throws Exception {
+        return mvc.perform(post("/api/workstation/versions").contentType("application/json")
+                .content(mapper.writeValueAsBytes(Collections.singletonMap("token",token))));
+    }
+
+    private void toggleVoid(String id,String action) throws Exception {
+        mvc.perform(post("/api/workstation/versions/"+id+"/"+action).contentType("application/json")
+                .content(mapper.writeValueAsBytes(Collections.singletonMap("revision",currentRevision(id))))).andExpect(status().isOk());
+    }
+
+    @Test void staleSpRegistrationRechecksVoidedSourceButAnAlreadyRegisteredTokenRemainsIdempotent() throws Exception {
+        String source=register("T-BPS_V02.0D_B891","SP来源作废测试",ExecutionArchiveReaderTest.zip("feature.sql","SELECT 1;"));
+        JsonNode prepared=mapper.readTree(merge("T-BPS_V02.0D_SP891",source).andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray());
+        String token=prepared.get("token").asText();
+        assertEquals(source,prepared.get("packaging").get("mergedFromIds").get(0).asText());
+        toggleVoid(source,"void");
+        String error=registerPrepared(token).andExpect(status().isConflict()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertTrue(error.contains("B891")&&error.contains("已作废")&&error.contains("重新合并"),error);
+        toggleVoid(source,"restore");
+        JsonNode registered=mapper.readTree(registerPrepared(token).andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray());
+        toggleVoid(source,"void");
+        JsonNode retried=mapper.readTree(registerPrepared(token).andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray());
+        assertEquals(registered.get("id"),retried.get("id"));
+    }
+
+    @Test void staleSpCannotRegisterAfterDeletedSourceIsRecreatedWithTheSameVersionNumber() throws Exception {
+        String version="T-BPS_V02.0D_B892",batch="SP来源删除测试";
+        String original=register(version,batch,ExecutionArchiveReaderTest.zip("feature.sql","SELECT 2;"));
+        JsonNode prepared=mapper.readTree(merge("T-BPS_V02.0D_SP892",original).andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray());
+        mvc.perform(delete("/api/workstation/versions/"+original).param("revision",Long.toString(currentRevision(original)))).andExpect(status().isNoContent());
+        String replacement=register(version,batch,ExecutionArchiveReaderTest.zip("feature.sql","SELECT 3;"));
+        assertNotEquals(original,replacement);
+        String error=registerPrepared(prepared.get("token").asText()).andExpect(status().isConflict())
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertTrue(error.contains(version)&&error.contains("已删除")&&error.contains("重新合并"),error);
     }
 }

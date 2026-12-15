@@ -36,9 +36,9 @@ final class ZipTestUtils {
     static Set<String> roots(Map<String,byte[]> entries) {
         return entries.keySet().stream().map(name->name.split("/")[0]).collect(Collectors.toSet());
     }
-    static byte[] tsfArchive(Map<String,byte[]> release,String version) {
-        return release.entrySet().stream().filter(entry->entry.getKey().startsWith("exe/tsf/")&&entry.getKey().endsWith("_tsf.zip"))
-                .findFirst().orElseThrow(()->new AssertionError("Missing timestamp-named TSF ZIP")).getValue();
+    static byte[] tsfArchive(Map<String,byte[]> release) {
+        return release.entrySet().stream().filter(entry->entry.getKey().matches("exe/[0-9]{14}_T-BPS_[^/]+_tsf\\.zip"))
+                .findFirst().orElseThrow(()->new AssertionError("Missing timestamp-named TSF ZIP directly under exe/")).getValue();
     }
     static Map<String, byte[]> entries(byte[] zip) throws IOException {
         Map<String, byte[]> entries = new LinkedHashMap<>();

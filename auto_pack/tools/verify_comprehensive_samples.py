@@ -60,7 +60,8 @@ for report in reports:
                 db_prefix='TBPSD_BATCH_GAUSS_' if module=='DFILE' else 'TBPSH_BATCH_GAUSS_'
                 assert '${'+db_prefix+'PASSWORD}' in install
                 assert '${'+db_prefix+'PASS}' not in install
-        with ZipFile(BytesIO(release.read(prefix+'exe/tsf/tsf_'+report['version']+'.zip'))) as tsf:
+        tsf_path=manifest.get('tsfArchive') or 'exe/tsf/tsf_'+report['version']+'.zip'
+        with ZipFile(BytesIO(release.read(prefix+tsf_path))) as tsf:
             listing=next(name for name in tsf.namelist() if name.endswith('tsf-package-list.txt'))
             tsf_root=listing[:-len('tsf-package-list.txt')]
             for line in tsf.read(listing).decode('utf8').splitlines():
@@ -111,10 +112,16 @@ for report in reports:
                 assert all(v==manifest['batchNo'] for k,v in rows.items() if k.startswith('F') and k!='F1')
                 assert all(v==report['version'] for k,v in rows.items() if k.startswith('G') and k!='G1')
         for spec in catalog[module]['fileFiles']:
+            short_name=spec.get('publicationConfigName',spec['configName'])
+            assert not short_name.lower().endswith('.xml')
+            release_sheet=next(name for name in names if f'/文件级配置/T-BPS+{spec["node"]}+文件级配置参数批量发布信息_' in name)
+            published=values(release.read(release_sheet))
+            assert short_name in [v for k,v in published.items() if k.startswith('A') and k!='A1']
             package=next(name for name in names if f'/文件级配置/T-BPS+nm+{spec["node"]}_' in name and name.endswith('.zip'))
             with ZipFile(BytesIO(release.read(package))) as file:
                 assert file.read(spec['archivePath'])==(directory/'输入/文件级配置'/spec['uploadName']).read_bytes()
                 rows=values(file.read(next(name for name in file.namelist() if name.endswith('.xlsx'))))
+                assert short_name in [v for k,v in rows.items() if k.startswith('A') and k!='A1']
                 assert all(v==manifest['batchNo'] for k,v in rows.items() if k.startswith('G') and k!='G1')
                 assert all(v==report['version'] for k,v in rows.items() if k.startswith('H') and k!='H1')
         if module.startswith('FILEG'):assert not any('/文件级配置/' in name for name in names)

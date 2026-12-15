@@ -1,12 +1,14 @@
 # VersionDesk — 版本工作站
 
+办理打包、登记、生产任务和接口汇总，请查阅 [VersionDesk 用户手册](USER_GUIDE.md)。
+
 基于 Java 8、Spring Boot 2.7.18、Maven 和 Apache Commons Compress 的版本交付工具。包含前端打包工作台，上传混合执行码 ZIP，生成包含 exe 和 reldoc 的完整版本发布包；同时保留 JSON SQL/TSF 打包接口。
 
 服务不编译业务应用，不执行 SQL，不连接数据库，不自动部署。完成包、发布标记和生产接口汇总保存在本地工作站数据目录；大包使用磁盘文件和流式下载。临时准备结果继续短暂缓存，用于校验及补充执行码。
 
 ## 版本工作站
 
-页面分为“版本打包 / 版本发布清单 / 版本合并”和“接口汇总”。生成版本包后自动登记为未发布；在外部发布成功后，核对 SQL 变更并手工标记已发布，同步生产接口汇总。支持撤销发布标记、还原汇总及关联版本冲突提示。
+版本交付区提供版本打包、发布清单、版本比对和版本合并。「版本打包」生成的包自动登记为未发布。「版本比对」可将上传的交付 ZIP 与已登记的 B 版（含补充版）或系统合并的 SP 比对，逐文件选用并下载新的交付包，也可以核对补充 B 版相对前版的整包差异。B 功能测试版及其补充版核对 SQL 后标记已发布，同步生产接口汇总。SP 正式版与 PTF 补丁版只记录发布状态。功能测试版可标记为已作废，合并时自动排除。
 
 接口汇总按模块导入初版 XLSX，统一维护生产台账；T1–T5 仅记录打包环境。以 `wttfileregexp.apsysid` 判断文件类型增删，关联 FTP、权限信息，提供明细、自动转发、权限视图。复杂 SQL 提供文件/行号提示，未确认前不自动应用。
 
@@ -28,7 +30,7 @@ java -jar target/versiondesk-1.0.0-SNAPSHOT.jar
 
 Windows PowerShell 使用 `./mvnw.cmd test`、`./mvnw.cmd package`。Wrapper 固定 Maven 3.3.9；构建会检查 Maven 必须为 3.3.9、Java 必须为 1.8。直接使用已安装 Maven 时同样需要满足这两个版本。
 
-前端使用 Vue 2.6.14 管理版本识别及交付包预览，Jest 24.9.0 执行前端测试；当前没有使用 Vuex 或 Vue Router。Vue 浏览器资源已放入 frontend/vendor，运行时不依赖 CDN，后端打包无需 Node.js。开发前端时执行 `npm --prefix frontend ci` 和 `npm --prefix frontend test`；依赖版本由 package-lock.json 锁定。
+前端使用 Vue 2.6.14 渲染交付包预览，使用 Jest 24.9.0 执行前端测试。Vue 浏览器资源位于 frontend/vendor，随 JAR 交付。开发前端时执行 `npm --prefix frontend ci` 和 `npm --prefix frontend test`。依赖版本由 package-lock.json 锁定。
 
 启动后打开 **http://localhost:8080/** 即可使用前端。前端模块位于 [frontend](frontend/README.md)，随 Maven 一起打入 JAR，无需 npm install 或单独启动前端服务。
 
@@ -38,7 +40,7 @@ Windows PowerShell 使用 `./mvnw.cmd test`、`./mvnw.cmd package`。Wrapper 固
 
 未上传 `pre_install.sh` 时，系统可根据最终 SQL 与四模块表结构生成 UPDATE / DELETE 的安装前备份脚本，并配套生成 `uninstall.sh`，同步更新参数表、服务器分组和流程编排。已上传的备份、回退脚本优先保留。回退默认使用当前批次和版本唯一的完整备份，多份时停止并要求指定目录；不支持的语句提示人工处理。规则、执行方法及恢复限制见 [SQL 自动备份与回退](SQL_BACKUP.md)。
 
-输入完整版本号、自由文本投产批次（如 2611、26年12月独立），选择测试环境 T1、T2、T3、T4 或 T5，上传一个包含 SQL、Shell、JAR 和批处理制品的 ZIP，点击“生成并下载版本包”。页面提供版本自动识别、打包结构预览、上传进度、错误提示和再次下载。
+输入完整版本号、自由文本投产批次（如 2611、26年12月独立），上传执行码、参数配置或两者，再点击“生成并下载版本包”。测试环境可选 T1–T5，选择“不指定”可清除。页面提供版本自动识别、打包结构预览、上传进度、错误提示和再次下载。
 
 以 T-BPS_V02.0H_B30.1 为例：
 
@@ -47,8 +49,7 @@ T-BPS_V02.0H_B30.1.zip
 ├── exe/
 │   ├── script/
 │   │   └── version_sql_26_12.zip
-│   ├── tsf/
-│   │   └── 20261205220000_T-BPS_OFILE_tsf.zip
+│   ├── 20261205220000_T-BPS_OFILE_tsf.zip
 │   └── deployflow/
 │       └── T-BPS_O-FILE_26年12月独立_流程编排.xlsx
 └── reldoc/
@@ -64,9 +65,9 @@ T-BPS_V02.0H_B30.1.zip
 - 允许上传 ZIP 中有包装目录，归档时取文件基本名；不同目录中存在同名文件（忽略大小写）会报错，避免覆盖。不递归展开制品内层 ZIP。
 - 中文 Windows 压缩工具常用 GBK 保存文件名且不设置 UTF-8 标志。条目未设置该标志、且名称不是合法 UTF-8 时按 GBK 解码；设置了 UTF-8 标志或本身是合法 UTF-8 的名称保持不变。
 - 无法识别或不属于当前版本模块的文件明确报错；不会静默丢弃。只有原 install.sh、没有其他有效执行码时也会报错。
-- SQL 包始终生成；没有 JAR/批处理制品时 exe/tsf/ 保留空目录。reldoc 自动生成本次客户化参数 Excel。
+- 有执行码时生成 SQL 包及脚本下发文档。有 JAR 或批处理制品时，TSF ZIP 直接放在 `exe/` 根目录。仅有参数配置时交付配置发布物、流程编排和空 `reldoc/` 目录。
 - 批次原文与测试环境记录在服务端打包信息中；用于 ZIP 文件名的批次去除首尾空格，将斜杠、反斜杠、冒号及其他 Windows 非法文件名字符替换为 `_`，末尾点或空格也替换为 `_`。批次最多 100 个字符，禁止换行和控制字符。
-- 测试环境目前作为交付标识记录，不会自动替换连接参数、修改制品内容或进行部署。
+- 测试环境作为交付标识记录。留空时，版本登记及客户化参数、脚本服务器分组表的环境列留空，客户化参数表文件名省略环境段。
 - 执行码 ZIP 最大 500 MB，展开内容最多 1 GB、最多 2000 个文件和目录。SQL/Shell 文本内容合计最多 50 MB；JAR 和批处理制品落盘处理，不转换为 Base64。拒绝损坏、加密、不安全路径、符号链接和重复文件。ZIP 本身无法打开或读取时返回 400“无法读取执行码 ZIP”；服务端写临时文件失败（磁盘满、权限）属于服务器错误，返回 500。
 
 真实四模块混合输入与完整输出见 [完整版本样例](examples/generated/20261117_customer_parameters/README.md)。
@@ -114,7 +115,7 @@ JSON 接口使用 Content-Type: application/json；完整版本上传接口使�
 | POST /api/pack/execute | SQL 打包，可附带 TSF 打包 | JSON，results 中为各 ZIP 的 Base64 |
 | POST /api/tsf/pack | 单独生成 TSF 包 | application/octet-stream，附件名 {yyyyMMddHHmmss}_T-BPS_{英文模块名}_tsf.zip |
 
-完整版本上传字段为 version、batchNo、environment、executionArchive（ZIP 文件），可选 deployFlow（手工 XLSX，最大 10 MB）；`/prepare` 另支持重复的 `supplements` 文件字段。不需要手动提供 moduleType 或 TSF 组件。表格业务问题均给出建议并允许打包，手工表按原字节交付；文件大小、类型或执行码读取失败仍返回 400/413，服务异常返回 500 和 JSON error。完整上传示例见 PACK_EXAMPLES.md。
+完整版本上传提供 `version`、`batchNo`，执行码和参数配置至少提供一类。`environment` 可省略，填写时须为 T1–T5。`executionArchive` 接收 ZIP，`/prepare` 支持重复的 `supplements` 文件字段。`deployFlow` 可选，接收最大 10 MB 的手工 XLSX，按原字节交付。系统识别模块及 TSF 组件。表格业务问题给出建议并允许打包。文件大小、类型或执行码读取失败返回 400/413，服务异常返回 500 和 JSON error。完整上传示例见 [接口示例](PACK_EXAMPLES.md)。
 
 参数配置另支持 configurationVersion、fileConfig_组件编码_节点、applicationConfig_组件编码_节点、parameterCustomization。每个涉及的组件必须同时上传 fj/fk，应用级必须附客户化 XLSX；配置总计最多 50 MB，单文件最多 10 MB，总请求上限为 600 MB。参数环境固定为生产环境；上方 T1–T5 的原有用途保持不变。
 
@@ -124,7 +125,7 @@ JSON 接口使用 Content-Type: application/json；完整版本上传接口使�
 
 “版本合并”页的“合并为正式版本（SP）”把同一模块、同一投产批次下已登记的功能测试（B）版本，包括 B30.1 这类补充版本，合并成一个 SP 版本。选择投产批次后默认勾选该批次全部 B 版本，可取消勾选，再填写完整 SP 版本号（如 `T-BPS_V02.0D_SP30`），点击“合并并生成正式版本”。接口为 `POST /api/release/merge`（`{"version":"…","versionIds":["…"]}`），返回内容与 `/api/release/prepare` 相同并增加 `merge` 摘要，可下载，也可登记到版本发布清单（登记后为未发布）。
 
-- 已登记版本只保存成品包，原始上传文件不保留，所以按每个版本的 `sourceFiles` 清单从包内还原：SQL、Shell 取自 `exe/script` 下的 SQL ZIP，JAR 和批处理制品取自 `exe/tsf` 下的 TSF ZIP。
+- 合并已登记版本时，按各版本的 `sourceFiles` 清单恢复源文件。SQL、Shell 来自 `exe/script/` 下的 SQL ZIP，JAR 和批处理制品来自 `exe/` 根目录的 TSF ZIP。合并时也支持读取旧包的 `exe/tsf/` 路径。
 - 按版本号顺序（B30、B30.1、B30.2…）依次合并，同名文件（忽略大小写）后者覆盖前者，保留原来的位置；覆盖明细在页面和包内 `release-info.json` 的 `mergeOverrides` 中列出，来源版本记录在 `mergedFrom`。
 - 安装脚本、自动备份与回退脚本、客户化参数表、服务器分组表、流程编排均按合并后的内容重新生成；人工上传的 `pre_install.sh`、`uninstall.sh` 作为源文件保留。参数配置（exe/param）和手工上传的流程编排不会合并。
 - 打包环境取参与合并的最后一个版本。参与合并的版本必须全部是 B 类型、同模块、同批次；SP 版本号必须是 SP 类型且不能与已登记版本重复。合并期间所选版本不能被删除。
