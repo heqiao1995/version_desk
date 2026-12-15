@@ -5,3 +5,9 @@ temp/
 tools/node_modules/
 frontend/node_modules/
 /data/
+outputs/
+.ppt-work/
+.media-work/
+.vscode/
+examples/generated/
+__pycache__/
