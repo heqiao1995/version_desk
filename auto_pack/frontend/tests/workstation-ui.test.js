@@ -808,7 +808,8 @@ test('production tasks use a configured document source and keep filters and tas
   expect(document.getElementById('task-sync-run').hidden).toBe(true);
   expect(document.getElementById('task-ledger-file')).toBeNull();
   const buttons = [...document.querySelectorAll('#task-bulk button')].map(button => button.textContent);
-  expect(buttons.some(text => text.startsWith('导出全部'))).toBe(true);
+  expect(buttons.some(text => text.startsWith('推送全部'))).toBe(true);
+  expect(buttons.some(text => text.startsWith('导出'))).toBe(false);
   expect(buttons).toContain('导入更新');
 });
 
@@ -914,6 +915,35 @@ test('document settings page saves a source without echoing the token, compares,
   expect(warning.hidden).toBe(false);
   expect(warning.textContent).toContain('任务 M-1 的批次由 2612 改为 2701');
   expect(warning.querySelector('a').hash).toBe('#/versions?record=v-sp');
+});
+test('the product management card sets up pushing to the cloud document and tests it without writing', async () => {
+  const doc = { id: 'tasks', name: '产品管理表', description: '', kind: 'tasks', type: 'none', autoSyncAvailable: true, writeBackAvailable: true };
+  let push = { id: 'tasks', link: null, webhook: null, tokenSet: false, configured: false, lastPush: null };
+  global.fetch = jest.fn(async (url, options = {}) => {
+    const text = String(url);
+    if (text === '/api/settings/cloud-push-script') return { ok: true, status: 200, text: async () => '// VersionDesk 云文档推送脚本' };
+    const reply = value => ({ ok: true, status: 200, json: async () => value });
+    if (text === '/api/settings/cloud-push/tasks' && options.method === 'PUT') { const body = JSON.parse(options.body);push = { ...push, link: body.link.split('?')[0], webhook: body.webhook, tokenSet: true, configured: true };return reply(push); }
+    if (text === '/api/settings/cloud-push/tasks/test') return reply({ sheet: '己排期', headerRow: 1, records: 27, missing: [] });
+    if (text === '/api/settings/cloud-push') return reply([push]);
+    if (text === '/api/settings/documents') return reply([doc]);
+    return reply([]);
+  });ui = createWorkstationUi();
+  location.hash = '#/settings';window.dispatchEvent(new HashChangeEvent('hashchange'));await tick();
+  const section = () => document.querySelector('[aria-label="产品管理表推送到云文档"]');
+  expect(section().textContent).toContain('未配置');expect(section().querySelector('a')).toBeNull();
+  const [link, webhook, token] = section().querySelectorAll('input');
+  link.value = 'https://www.kdocs.cn/l/ccHMXiTALY3Z?kmonFrom=k_Mine_FileList';webhook.value = 'https://www.kdocs.cn/api/v3/ide/file/f1/script/V2-s1/sync_task';token.value = 'secret-token';
+  section().querySelector('[aria-label="保存 产品管理表 推送配置"]').click();await tick();
+  const put = fetch.mock.calls.find(([url, options]) => url === '/api/settings/cloud-push/tasks' && options.method === 'PUT');
+  expect(JSON.parse(put[1].body)).toEqual({ link: 'https://www.kdocs.cn/l/ccHMXiTALY3Z?kmonFrom=k_Mine_FileList', webhook: 'https://www.kdocs.cn/api/v3/ide/file/f1/script/V2-s1/sync_task', token: 'secret-token' });
+  expect(section().querySelectorAll('input')[2].value).toBe('');expect(section().querySelectorAll('input')[2].placeholder).toContain('已设置');
+  expect(section().querySelector('a').href).toBe('https://www.kdocs.cn/l/ccHMXiTALY3Z');
+  section().querySelector('[aria-label="测试 产品管理表 云文档连接"]').click();await tick();
+  expect(document.getElementById('workstation-notice').textContent).toBe('连接正常：找到“己排期”工作表，表头在第 1 行，现有 27 条记录。测试不写入文档。');
+  // Without clipboard access the script is shown for copying by hand.
+  section().querySelector('[aria-label="复制推送脚本"]').click();await tick();
+  expect(section().querySelector('textarea').value).toBe('// VersionDesk 云文档推送脚本');expect(section().querySelector('.ws-doc-script').hidden).toBe(false);
 });
 test('the pack page task picker lists only the entered batch, with a switch to all batches', async () => {
   const ledger = ledgerTasks([{ id: 't1', batchNo: '2612', taskNo: 'M-1', name: '国内上传' }, { id: 't2', batchNo: '2701', taskNo: 'M-2', name: '网关路由' }, { id: 't3', batchNo: '2612', taskNo: 'M-3', name: '报表' }]);

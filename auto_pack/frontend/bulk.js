@@ -111,6 +111,7 @@ function textButton(text, onClick, name) { const control = make('button', 'secon
  * The tools bar of a list. {@code config}:
  * label, keyHeader, fields: [{key, label, type: text|date|textarea|tasks|select, options?: [[value, text]], merge?(target, mode, list)}],
  * selected() / filtered(): the targets ({id, ...}) checked / matching the filters, exportTable(records): {fileName, sheet, headers, rows} of the given targets,
+ * push?(records): replaces the export buttons with 推送到云文档 for the filtered or checked targets,
  * find / read: see planImport (begin?(): called before each comparison, e.g. to forget which rows a list has matched), apply(items: [{target, values}]): saves, confirm?(targets): may cancel,
  * run(action): runs an async action with the page's busy state and error notice, clearSelection(), editable(): '' or why not,
  * actions?: [{text(count), name, run(targets), always?}]: more buttons for the checked rows, shown while rows are checked (always: shown all the time),
@@ -122,9 +123,14 @@ export function attachBulkTools(host, config) {
   host.classList.add('ws-bulk');host.replaceChildren();
   const info = make('span', 'ws-bulk-info'), clear = make('button', 'text-button', '清除勾选');clear.type = 'button';
   clear.addEventListener('click', () => { config.clearSelection();refresh(); });
-  const exportRecords = records => config.run(async () => { if (!records.length) throw new Error('没有可导出的记录');await exportXlsx(config.exportTable(records)); });
-  const exportButton = textButton('导出全部', () => exportRecords(config.filtered()), `导出${config.label}筛选结果`);
-  const exportChecked = textButton('导出勾选', () => exportRecords(config.selected()), `导出${config.label}勾选记录`);
+  // Lists whose original document takes pushes do not export: the cloud document is the shared copy.
+  const pushing = typeof config.push === 'function', verb = pushing ? '推送' : '导出';
+  const exportRecords = records => config.run(async () => {
+    if (!records.length) throw new Error(`没有可${verb}的记录`);
+    if (pushing) await config.push(records);else await exportXlsx(config.exportTable(records));
+  });
+  const exportButton = textButton(`${verb}全部`, () => exportRecords(config.filtered()), pushing ? `推送${config.label}筛选结果到云文档` : `导出${config.label}筛选结果`);
+  const exportChecked = textButton(`${verb}勾选`, () => exportRecords(config.selected()), pushing ? `推送${config.label}勾选记录到云文档` : `导出${config.label}勾选记录`);
   const importButton = textButton('导入更新', () => toggle(importPanel), `导入更新${config.label}`);
   const editButton = textButton('批量修改', () => toggle(editPanel), `批量修改${config.label}`);
   const bar = make('div', 'ws-bulk-bar'), selection = make('span', 'ws-bulk-selection');selection.append(info, clear);
@@ -384,7 +390,8 @@ export function attachBulkTools(host, config) {
   function refresh() {
     const selected = config.selected().length, filtered = config.filtered().length, reason = config.editable ? config.editable() : '';
     info.textContent = selected ? `已勾选 ${selected} 条` : `筛选结果 ${filtered} 条`;clear.hidden = !selected;
-    exportButton.textContent = `导出全部 ${filtered} 条`;exportChecked.textContent = `导出勾选 ${selected} 条`;exportChecked.hidden = !selected;
+    exportButton.textContent = pushing ? `推送全部 ${filtered} 条到云文档` : `导出全部 ${filtered} 条`;
+    exportChecked.textContent = pushing ? `推送勾选 ${selected} 条到云文档` : `导出勾选 ${selected} 条`;exportChecked.hidden = !selected;
     for (const { action, control } of extra) {
       control.textContent = action.text(selected);
       const unavailable = action.available?.() === false;

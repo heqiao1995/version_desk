@@ -1819,3 +1819,7 @@ body.ws-col-resizing { cursor:col-resize; user-select:none; }
 /* Keep the native picker indicator visible while hiding the empty date segments. */
 input[type=date].date-empty { color:transparent; }
 input[type=date].date-empty::-webkit-datetime-edit { opacity:0; }
+.ws-doc-push { border-top:1px solid #e3e7ef; margin-top:16px; padding-top:12px; max-width:760px; }
+.ws-doc-push h3 { margin:0 0 4px; font-size:15px; }
+.ws-doc-steps { margin:6px 0 12px; padding-left:20px; }
+.ws-doc-script textarea { width:100%; font-family:Consolas, monospace; font-size:12px; margin-top:8px; }

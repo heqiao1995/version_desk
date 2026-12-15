@@ -95,12 +95,16 @@ test('import rejects shared-field conflicts and stale previews and clears result
   expect(apply).toHaveBeenCalledWith([{target:{id:'01'},values:{name:'B'}}]);
 });
 
-test('production tasks: check rows, edit fields of the checked rows at once, and export the filtered list', async () => {
+test('production tasks: check rows, edit fields of the checked rows at once, and push the filtered list to the cloud document after a dry run', async () => {
   let data = ledger([{ id: 't1', batchNo: '2611', taskNo: 'M-1', name: '一' }, { id: 't2', batchNo: '2611', taskNo: 'M-2', name: '二' }, { id: 't3', batchNo: '2612', taskNo: 'M-3', name: '三' }]);
   global.fetch = jest.fn(async (url, options = {}) => {
     const text = String(url);
     if (text.endsWith('/tasks/batch')) { data = ledger(data.tasks.map(task => (['t1', 't2'].includes(task.id) ? { ...task, batchNo: '2701', spDate: '2027-01-08' } : task)));return json(data); }
-    if (text.endsWith('/export')) return json({});
+    if (text.endsWith('/tasks/push')) {
+      const request = JSON.parse(options.body);
+      return json({ dryRun: request.dryRun, sheet: '己排期', headerRow: 1, updatedRows: 1, updatedCells: 1, appendedRows: request.ids.length - 1, unchanged: 0,
+        updated: [{ key: 'M-1', row: 2, changes: [{ column: '任务名称', before: '旧', after: '一' }] }], appended: [], missing: ['改造内容'], skipped: [], duplicates: [], withoutKey: [] });
+    }
     return json(text.endsWith('/api/workstation/tasks') ? data : []);
   });ui = createWorkstationUi();await open('#/tasks');
   const boxes = () => [...document.querySelectorAll('#task-records tr td:first-child input[type=checkbox]')];
@@ -118,17 +122,21 @@ test('production tasks: check rows, edit fields of the checked rows at once, and
   expect(body(calls('/api/workstation/tasks/batch')[0])).toEqual({ updates: [{ id: 't1', fields: { batchNo: '2701', spDate: '2027-01-08' } }, { id: 't2', fields: { batchNo: '2701', spDate: '2027-01-08' } }] });
   expect(document.getElementById('workstation-notice').textContent).toContain('已修改 2 个任务，尚未写回文档');
   expect(boxes().filter(box => box.checked)).toHaveLength(0);
-  // Export sends the filtered rows only.
+  // Push sends the filtered rows only: a dry run first, then the write once confirmed.
   const batch = document.getElementById('task-batch-filter');batch.value = '2612';batch.dispatchEvent(new Event('input'));
-  document.querySelector('[aria-label="导出生产任务筛选结果"]').click();await tick();
-  const exported = body(calls('/api/workstation/export')[0]);
-  expect(exported.headers).toEqual(['批次', '任务编号', '任务名称', 'B包时间', 'SP包时间', '改造内容']);expect(exported.rows).toEqual([['2612', 'M-3', '三', '', '', '']]);
-  expect(document.querySelector('[aria-label="导出生产任务筛选结果"]').textContent).toBe('导出全部 1 条');
-  // Checked rows export on their own; the button shows only while rows are checked.
-  const checked = document.querySelector('[aria-label="导出生产任务勾选记录"]');expect(checked.hidden).toBe(true);
+  expect(document.querySelector('[aria-label="导出生产任务筛选结果"]')).toBeNull();
+  const confirm = jest.spyOn(window, 'confirm').mockReturnValueOnce(false);
+  document.querySelector('[aria-label="推送生产任务筛选结果到云文档"]').click();await tick();
+  expect(calls('/api/workstation/tasks/push').map(body)).toEqual([{ ids: ['t3'], dryRun: true }]);
+  expect(confirm.mock.calls[0][0]).toContain('任务名称「旧」→「一」');expect(confirm.mock.calls[0][0]).toContain('文档表头中没有这些列，不会写入：改造内容');
+  expect(document.querySelector('[aria-label="推送生产任务筛选结果到云文档"]').textContent).toBe('推送全部 1 条到云文档');
+  // Checked rows push on their own; the button shows only while rows are checked.
+  const checked = document.querySelector('[aria-label="推送生产任务勾选记录到云文档"]');expect(checked.hidden).toBe(true);
   batch.value = '';batch.dispatchEvent(new Event('input'));boxes()[0].click();boxes()[2].click();
-  expect(checked.hidden).toBe(false);expect(checked.textContent).toBe('导出勾选 2 条');checked.click();await tick();
-  expect(body(calls('/api/workstation/export')[1]).rows.map(row => row[1])).toEqual(['M-1', 'M-3']);
+  expect(checked.hidden).toBe(false);expect(checked.textContent).toBe('推送勾选 2 条到云文档');
+  confirm.mockReturnValueOnce(true);checked.click();await tick();
+  expect(calls('/api/workstation/tasks/push').slice(1).map(body)).toEqual([{ ids: ['t1', 't3'], dryRun: true }, { ids: ['t1', 't3'], dryRun: false }]);
+  expect(document.getElementById('workstation-notice').textContent).toBe('已推送到云文档“己排期”：更新 1 行（1 个单元格），追加 1 行。');
 });
 
 test('versions: a sheet import previews changes by version number, and editing a published version asks first with advice', async () => {

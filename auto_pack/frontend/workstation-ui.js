@@ -614,8 +614,25 @@ export function createWorkstationUi({ onSystemSettingsSaved = () => {} } = {}) {
     if (ids.includes(state.editingTask)) closeTaskEditor();
     state.taskSelected.clear();renderTasks();notice(`已删除 ${ids.length} 条任务，尚未写回文档。`);
   }
+  /** Pushes tasks into the product management workbook on 金山文档: a dry run lists the changes, the user confirms, then it writes. */
+  async function pushTasks(records) {
+    const ids = records.map(task => task.id);
+    const plan = await api('/api/workstation/tasks/push', { method: 'POST', body: JSON.stringify({ ids, dryRun: true }) });
+    const lines = [`将推送到云文档“${plan.sheet}”工作表（表头在第 ${plan.headerRow} 行）：`, `· 更新 ${plan.updatedRows} 行，共 ${plan.updatedCells} 个单元格`, `· 追加 ${plan.appendedRows} 行（文档中没有的任务编号）`, `· ${plan.unchanged} 行与文档一致，不写入`];
+    for (const row of plan.updated.slice(0, 8)) lines.push(`  第 ${row.row} 行 ${row.key}：${row.changes.map(change => `${change.column}「${change.before || '空'}」→「${change.after}」`).join('；')}`.slice(0, 200));
+    if (plan.updated.length > 8) lines.push(`  …… 另有 ${plan.updatedRows - 8} 行`);
+    if (plan.missing.length) lines.push(`文档表头中没有这些列，不会写入：${plan.missing.join('、')}`);
+    if (plan.withoutKey.length) lines.push(`${plan.withoutKey.length} 条任务没有任务编号，不推送。`);
+    if (plan.duplicates.length) lines.push(`文档中有重复的任务编号：${plan.duplicates.map(item => item.key).join('、')}，按出现顺序对应。`);
+    if (plan.skipped.length) lines.push(`${plan.skipped.length} 个单元格处于合并单元格中，不写入。`);
+    if (!plan.updatedRows && !plan.appendedRows) { notice(`云文档“${plan.sheet}”与这 ${ids.length} 条任务一致，没有需要推送的内容。`);return; }
+    lines.push('', '只改上面列出的单元格，不改工作表、表头和格式；文档中多出的行保持不变。确认推送吗？');
+    if (!window.confirm(lines.join('\n'))) return;
+    const result = await api('/api/workstation/tasks/push', { method: 'POST', body: JSON.stringify({ ids, dryRun: false }) });
+    notice(`已推送到云文档“${result.sheet}”：更新 ${result.updatedRows} 行（${result.updatedCells} 个单元格），追加 ${result.appendedRows} 行。`);
+  }
   const taskBulk = attachBulkTools($('task-bulk'), {
-    label: '生产任务', keyHeader: '任务编号', fields: taskFields,
+    label: '生产任务', keyHeader: '任务编号', fields: taskFields, push: records => pushTasks(records),
     selected: () => ((state.tasks || {}).tasks || []).filter(task => state.taskSelected.has(task.id)), filtered: () => state.taskFiltered,
     clearSelection: () => { state.taskSelected.clear();renderTasks(); },
     actions: [{ text: count => `删除 ${count} 条任务`, name: '删除勾选的任务', run: removeTasks }],
@@ -732,7 +749,47 @@ export function createWorkstationUi({ onSystemSettingsSaved = () => {} } = {}) {
 
   // Settings › document sources: where each original document comes from, and how it differs from the page records.
   const SOURCE_TYPES = [['none', '未配置'], ['wps', '金山文档'], ['git', 'git 仓库'], ['url', '下载链接'], ['file', '服务器文件']];
-  async function documentSettings() { state.documents = await api('/api/settings/documents');renderDocuments(); }
+  async function documentSettings() {
+    const [documents, pushes] = await Promise.all([api('/api/settings/documents'), api('/api/settings/cloud-push')]);
+    state.documents = documents;state.cloudPush = pushes;renderDocuments();
+  }
+  /** The 推送到云文档 part of a document card: the cloud document, its shared script's webhook and the user's script token. */
+  function cloudPushSection(doc) {
+    const push = (state.cloudPush || []).find(item => item.id === doc.id);if (!push) return null;
+    const box = element('section', 'ws-doc-push');box.setAttribute('aria-label', `${doc.name}推送到云文档`);
+    box.append(element('h3', '', '推送到云文档'));
+    const last = push.lastPush ? `上次推送 ${date(push.lastPush.at)}：${push.lastPush.message}` : '还没有推送过。';
+    box.append(element('p', `ws-doc-status${push.lastPush && !push.lastPush.ok ? ' ws-sync-error' : ''}`, push.configured ? last : '未配置。配置后，生产任务页的“导出”换成“推送到云文档”。'));
+    const steps = element('ol', 'field-hint ws-doc-steps');
+    for (const text of ['在金山文档中打开这份产品管理表，进入“效率 › 高级开发 › AirScript 脚本编辑器”。',
+      '在“文档共享脚本”中新建 2.0 脚本，点下方“复制推送脚本”，把内容整段粘贴进去并保存。',
+      '在侧边栏这个脚本的“更多”菜单里复制 webhook 链接，填到下面。',
+      '在编辑器工具栏点“脚本令牌”，创建并复制令牌，填到下面。令牌代表你的账号，只保存在服务器上，页面不会再显示。'])
+      steps.append(element('li', '', text));
+    box.append(steps);
+    const link = textInput(push.link, 'https://www.kdocs.cn/l/…（可选，推送后可直接打开）'), webhook = textInput(push.webhook, 'https://www.kdocs.cn/api/v3/ide/file/…/script/…/sync_task');
+    const token = textInput('', push.tokenSet ? '已设置，留空保持不变' : '脚本编辑器里生成的脚本令牌', 'password');
+    const form = element('div', 'ws-doc-form');
+    form.append(field('云文档链接', link, '链接后面的 ?kmonFrom=… 等参数会自动去掉'), field('webhook 链接', webhook, '清空后保存即停止推送'), field('脚本令牌（AirScript-Token）', token));
+    box.append(form);
+    if (push.link) { const open = element('a', 'text-button', '打开云文档');open.href = push.link;open.target = '_blank';open.rel = 'noopener noreferrer';box.append(open); }
+    const actions = element('div', 'ws-actions');
+    actions.append(button('保存推送配置', async () => {
+      const saved = await api(`/api/settings/cloud-push/${encodeURIComponent(doc.id)}`, { method: 'PUT', body: JSON.stringify({ link: link.value, webhook: webhook.value, token: token.value || null }) });
+      state.cloudPush = state.cloudPush.map(item => (item.id === doc.id ? saved : item));renderDocuments();notice(saved.configured ? `${doc.name}的推送配置已保存，可以点“测试连接”核对。` : `${doc.name}已停止推送到云文档。`);
+    }, `保存 ${doc.name} 推送配置`), button('测试连接', async () => {
+      const result = await api(`/api/settings/cloud-push/${encodeURIComponent(doc.id)}/test`, { method: 'POST' });
+      notice(`连接正常：找到“${result.sheet}”工作表，表头在第 ${result.headerRow} 行，现有 ${result.records} 条记录。${result.missing.length ? `表头中没有这些列，推送时不会写入：${result.missing.join('、')}。` : ''}测试不写入文档。`);
+    }, `测试 ${doc.name} 云文档连接`), button('复制推送脚本', async () => {
+      const response = await fetch('/api/settings/cloud-push-script');if (!response.ok) throw new Error('读取推送脚本失败');
+      const text = await response.text();
+      try { await navigator.clipboard.writeText(text);notice('推送脚本已复制，请粘贴到金山文档的共享脚本中并保存。'); }
+      catch { scriptBox.hidden = false;scriptBox.querySelector('textarea').value = text;notice('浏览器不允许直接复制，请在下方文本框中全选复制。'); }
+    }, '复制推送脚本'));
+    const scriptBox = element('div', 'ws-doc-script');scriptBox.hidden = true;const area = document.createElement('textarea');area.readOnly = true;area.rows = 10;area.setAttribute('aria-label', '推送脚本');scriptBox.append(area);
+    box.append(actions, scriptBox);
+    return box;
+  }
   function sourceSummary(doc) {
     if (doc.type === 'git') return `git 仓库 ${doc.repository} · ${doc.path}${doc.pull ? '' : '（不自动 pull）'}`;
     if (doc.type === 'url') return `下载链接 ${doc.url}${doc.tokenSet ? ' · 已设置令牌' : ''}`;
@@ -800,6 +857,7 @@ export function createWorkstationUi({ onSystemSettingsSaved = () => {} } = {}) {
       }, `对比 ${doc.name}`);
       compare.disabled = doc.type === 'none';compare.title = doc.type === 'none' ? '先配置获取方式并保存' : '';actions.append(compare);
       card.append(actions);
+      const pushSection = cloudPushSection(doc);if (pushSection) card.append(pushSection);
       if (state.compare && state.compare.document === doc.id) card.append(compareResult(doc, state.compare));
       list.append(card);
     }

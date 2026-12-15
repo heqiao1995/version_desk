@@ -17,6 +17,8 @@
 - 用户曾要求回退“独立更新参数配置”的一版方案；当前没有持久化的可编辑草稿/独立参数版本管理。不要未经确认重新引入该方案。
 - 本系统不执行真实发布、不连接业务数据库、不执行上传的 SQL / Shell，也不编译用户业务应用。发布标记不等于真实部署。
 
+- 进行中（2026-12-15）：列表“推送到云文档”。用户要求接口和版本等列表改为推送到原始金山文档、去掉导出，且**推送不得改变原始文档结构**。WPS 365 企业应用暂不确定能否使用，先用 AirScript 脚本令牌（webhook + AirScript-Token）。第一步只接通了生产任务（见 WORKSTATION.md“推送到云文档”），尚未用真实金山文档验证，等用户配置脚本后反馈。第二步待做：版本发布清单（用户说在产品管理表的某个工作表里，工作表名和表头待用户提供）、接口汇总 DFILE/OFILE（按系统分的工作表，删除用文件类型单元格加删除线表示）、网关 FILEGD/FILEGO，接入后去掉这几页的导出。已确认的规则：按主键更新行，手动推送，文档中没有的记录追加到末尾，接口汇总的删除按原表加删除线，网关和任务不处理删除。
+
 ## 2. 固定技术栈、启动与测试
 
 | 项目 | 约定 |
@@ -59,7 +61,7 @@ cmd /c '.\mvnw.cmd -o -q "-Dmaven.repo.local=D:/git repo/auto_pack/.m2/repositor
   '--autopack.workstation-directory=D:/git repo/auto_pack/data/workstation'
 ```
 
-- 本次启动日志：`target/service-start-stagename-20261215173734.log`（2026-12-15 17:37 启动，OFILE 阶段与作业名统一为 DFILE 后）。其他旧日志不能代替当前进程日志。
+- 本次启动日志：`target/service-start-cloudpush-20261215223223.log`（2026-12-15 22:32 启动，PID 21804；生产任务推送到云文档之后）。其他旧日志不能代替当前进程日志。
 - Windows 正在运行的 JAR 可能阻止 Maven repackage 替换文件；需要重新打包时，核对并停止本项目进程后构建，再启动并验证页面。
 - 不要递归删除整个 `target`，其中包含测试工具依赖、历史检查结果；也不要删除 `.m2`、`data/workstation` 或用户交付文件。
 - 前端开发验证：`npm --prefix frontend test -- --watch=false`、`npm --prefix frontend run check`。本机 npm 为 `C:\Program Files\nodejs\npm.cmd`。

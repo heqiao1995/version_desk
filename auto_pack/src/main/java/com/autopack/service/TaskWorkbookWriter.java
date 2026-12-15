@@ -72,7 +72,7 @@ final class TaskWorkbookWriter {
         return column;
     }
     /** Dates become Excel day numbers (the column's date format shows them), batch numbers become numbers, the rest text. */
-    private static Object cell(String field,String value) {
+    static Object cell(String field,String value) {
         if(value==null||value.trim().isEmpty())return null;
         if((field.equals("B包时间")||field.equals("SP包时间"))&&value.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}"))return ChronoUnit.DAYS.between(EXCEL_EPOCH,LocalDate.parse(value));
         if(field.equals("批次")&&value.matches("[1-9][0-9]{0,8}"))return Long.parseLong(value);
